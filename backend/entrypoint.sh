@@ -1,54 +1,56 @@
-#!/bin/bash
+#!/bin/sh
+# Shared by every PHP container (backend, queue, scheduler); CONTAINER_ROLE picks the extra work:
+#   web (default)  migrations, seed and the uploads bucket before serving.
+#   worker         only caches config, then runs the command (queue:work / schedule:work).
 set -e
+cd /var/www/html
 
-# Check if Laravel's artisan file exists
-if [ -f "artisan" ]; then
-    # Install dependencies if vendor folder doesn't exist
-    if [ ! -d "vendor" ] && [ -f "composer.json" ]; then
-        echo "🌶️  Installing Composer dependencies..."
-        composer install --no-interaction --prefer-dist
-    fi
+role="${CONTAINER_ROLE:-web}"
 
-    # Create .env from example if not exists
-    if [ ! -f ".env" ] && [ -f ".env.example" ]; then
-        echo "🌶️  Creating Laravel .env file..."
-        cp .env.example .env
-    fi
-
-    # Wait for PostgreSQL database to be online
-    echo "🌶️  Checking Postgres connection..."
-    until nc -z -v -w5 postgres 5432; do
-        echo "🌶️  Waiting for Postgres to start on host 'postgres' port 5432..."
-        sleep 2
-    done
-    echo "🌶️  Postgres is up!"
-
-    # Generate APP_KEY if it is not set
-    if [ -f ".env" ]; then
-        if ! grep -q "APP_KEY=base64:" ".env"; then
-            echo "🌶️  Generating application key..."
-            php artisan key:generate
-        fi
-    fi
-
-    # Laravel's writable dirs aren't in the repo: compiled views (e-mails), file cache, sessions.
-    mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views
-
-    # Run migrations
-    echo "🌶️  Running migrations..."
-    php artisan migrate --force --seed
-
-    # Uploads bucket (FILES_DISK=s3). Not fatal: the API still starts, only uploads wait for the storage.
-    php artisan files:bucket || echo "⚠️  Storage de arquivos indisponível."
-else
-    echo "⚠️  Laravel codebase not found in /var/www/html."
-    echo "👉 To initialize a new Laravel project, please run:"
-    echo "   docker compose exec backend composer create-project laravel/laravel ."
-    echo ""
-    echo "🌶️  Keeping container alive so you can run installation commands..."
-    exec tail -f /dev/null
+# --- Development only: code mounted from the host, composer available in the image -------------
+if [ ! -f vendor/autoload.php ] && command -v composer > /dev/null; then
+    echo "Installing Composer dependencies..."
+    composer install --no-interaction --prefer-dist
+fi
+if [ ! -f .env ] && [ -w . ] && [ -f .env.example ]; then
+    cp .env.example .env
+fi
+if [ -w .env ] && ! grep -q '^APP_KEY=base64:' .env; then
+    php artisan key:generate --force
 fi
 
-# Execute the container's main command
-echo "🌶️  Starting container command: $@"
+# --- Every environment -------------------------------------------------------------------------
+if [ -z "${APP_KEY:-}" ] && ! grep -q '^APP_KEY=base64:' .env 2> /dev/null; then
+    echo "APP_KEY ausente: defina em backend/.env (php artisan key:generate --show)." >&2
+    exit 1
+fi
+
+mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions \
+    storage/framework/views storage/logs
+
+echo "Waiting for Postgres at ${DB_HOST:-postgres}:${DB_PORT:-5432}..."
+php -r '
+    $host = getenv("DB_HOST") ?: "postgres"; $port = (int) (getenv("DB_PORT") ?: 5432);
+    for ($i = 0; $i < 60; $i++) {
+        if ($s = @fsockopen($host, $port, $errno, $errstr, 2)) { fclose($s); exit(0); }
+        sleep(2);
+    }
+    fwrite(STDERR, "Postgres unreachable\n"); exit(1);
+'
+
+if [ "${APP_ENV:-production}" = "production" ]; then
+    # Built from the env of this boot: a changed .env takes effect on the next restart.
+    php artisan config:cache
+    php artisan route:cache
+    php artisan event:cache
+else
+    php artisan optimize:clear > /dev/null
+fi
+
+if [ "$role" = "web" ]; then
+    php artisan migrate --force --seed
+    # Uploads bucket (FILES_DISK=s3). Not fatal: the API still starts, only uploads wait for the storage.
+    php artisan files:bucket || echo "Storage de arquivos indisponível." >&2
+fi
+
 exec "$@"

@@ -6,3 +6,5 @@ backend/bootstrap/cache/*.php
 frontend/node_modules/
 frontend/dist/
 .devscope/
+.env.bak*
+backend/.env.bak*

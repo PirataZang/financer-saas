@@ -22,8 +22,10 @@ RUN npm run build
 
 # Stage 4: Production image
 # Serve o dist na raiz; o nginx-main tira o prefixo (/financial-bot/) antes de repassar.
-FROM nginx:alpine AS production
+# nginx-unprivileged: roda como usuário nginx (uid 101) na 8080, sem root nem capabilities.
+FROM nginxinc/nginx-unprivileged:1-alpine AS production
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY security-headers.conf /etc/nginx/conf.d/security-headers.inc
 COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
+EXPOSE 8080
 CMD ["nginx", "-g", "daemon off;"]

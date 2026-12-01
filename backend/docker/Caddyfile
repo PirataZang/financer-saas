@@ -1,0 +1,23 @@
+# FrankenPHP em produção. Só HTTP na 8000: TLS e o acesso público ficam com o nginx-main.
+{
+	admin off
+	auto_https off
+	frankenphp
+}
+
+:8000 {
+	root * /var/www/html/public
+	encode zstd gzip
+
+	# Mesmo limite do nginx-main (client_max_body_size 20m).
+	request_body {
+		max_size 20MB
+	}
+
+	header {
+		-Server
+		-X-Powered-By
+	}
+
+	php_server
+}

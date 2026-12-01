@@ -1,11 +1,45 @@
-# Front em modo dev (Vite + hot reload) no lugar do build de produção:
-#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d frontend
+# Desenvolvimento local (NUNCA na VPS): código montado do host, hot reload, debug ligado.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+x-php-dev: &php-dev
+  build:
+    target: development
+  image: ${PROJECT_NAME:-financial-bot}-backend-dev
+  read_only: false
+  volumes: !override
+    - ./backend:/var/www/html
+
 services:
+  backend:
+    <<: *php-dev
+    ports: !override
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+    # O target development não tem HEALTHCHECK; queue/scheduler esperam o backend saudável.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/up"]
+      interval: 10s
+      start_period: 120s
+
+  queue:
+    <<: *php-dev
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+
+  scheduler:
+    <<: *php-dev
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+
   frontend:
     build:
       target: development
+    read_only: false
     ports: !override
-      - "${FRONTEND_PORT:-5174}:5174"
+      - "127.0.0.1:${FRONTEND_PORT:-5174}:5174"
     volumes:
       - ./frontend:/app
       - /app/node_modules
