@@ -29,7 +29,7 @@ const props = defineProps({
 const router = useRouter()
 const copied = ref(false)
 
-// router.resolve adds the build's base (/financial-bot/ behind Nginx), so the link opens the app.
+// router.resolve adds the build's base (VITE_BASE_PATH), so the link opens the app.
 const link = computed(() => window.location.origin + router.resolve({ name: 'PortalLogin', params: { slug: props.slug } }).href)
 const message = computed(
   () =>

@@ -197,9 +197,9 @@ entram no build:
 # Local
 VITE_API_URL=http://localhost:8001/api
 VITE_BASE_PATH=/
-# VPS (padrão quando ausentes): atrás do nginx-main em /financial-bot/
-VITE_API_URL=/financial-bot/api
-VITE_BASE_PATH=/financial-bot/
+# VPS (padrão quando ausentes): https://financial-saas.igorfronza.dev.br, front e API na mesma origem
+VITE_API_URL=/api
+VITE_BASE_PATH=/
 ```
 
 Depois de alterar: `docker compose up -d --build frontend`. Dev com hot reload (Vite):
@@ -207,18 +207,15 @@ Depois de alterar: `docker compose up -d --build frontend`. Dev com hot reload (
 
 Na VPS, backend e frontend são publicados em `172.17.0.1` (`BACKEND_BIND`/`FRONTEND_BIND` no `.env`), o único
 endereço do host que o container `nginx-main` alcança; nenhum dos dois fica exposto na internet. O nginx-main
-(`~/projetos/nginx-main/sites/financial-bot.inc`) repassa os dois tirando o prefixo:
+(`~/projetos/nginx-main/conf.d/financial-saas.conf`) serve `financial-saas.igorfronza.dev.br`:
 
 ```nginx
-location ^~ /financial-bot/api/ {
-    rewrite ^/financial-bot/(.*)$ /$1 break;
-    proxy_pass http://172.17.0.1:8001;   # BACKEND_PORT
-}
-location ^~ /financial-bot/ {
-    rewrite ^/financial-bot/(.*)$ /$1 break;
-    proxy_pass http://172.17.0.1:5175;   # FRONTEND_PORT
-}
+location ^~ /api/ { proxy_pass http://172.17.0.1:8001; }   # BACKEND_PORT
+location /        { proxy_pass http://172.17.0.1:5175; }   # FRONTEND_PORT
 ```
+
+No `backend/.env`, `APP_URL` e `FRONTEND_URL` apontam para o mesmo domínio. Os endereços antigos
+(`http://<IP>/financial-bot/...` e `/portal/...`) redirecionam para ele (`nginx-main/sites/financial-bot.inc`).
 
 ## Instalando as dependências do frontend
 

@@ -4,7 +4,7 @@ import { fileURLToPath, URL } from 'node:url'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  // Prefixo público do build (ex.: /financial-bot/ atrás do Nginx); dev continua em /.
+  // Prefixo público do build (VITE_BASE_PATH; na VPS é /); dev continua em /.
   base: loadEnv(mode, process.cwd(), '').VITE_BASE_PATH || '/',
   plugins: [vue()],
   resolve: {

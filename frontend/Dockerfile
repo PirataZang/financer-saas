@@ -21,7 +21,7 @@ COPY . .
 RUN npm run build
 
 # Stage 4: Production image
-# Serve o dist na raiz; o nginx-main tira o prefixo (/financial-bot/) antes de repassar.
+# Serve o dist na raiz; o nginx-main repassa https://financial-saas.igorfronza.dev.br para cá.
 # nginx-unprivileged: roda como usuário nginx (uid 101) na 8080, sem root nem capabilities.
 FROM nginxinc/nginx-unprivileged:1-alpine AS production
 COPY nginx.conf /etc/nginx/conf.d/default.conf

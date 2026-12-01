@@ -83,22 +83,7 @@ const toggleOpen = (key) => {
   openKeys.value = next
 }
 
-// Groups start open so their submenu shows in the menu; the chevron still collapses them.
-const knownGroups = new Set()
-watch(
-  menuItems,
-  (items) => {
-    const next = new Set(openKeys.value)
-    items.filter(hasChildren).forEach((item) => {
-      if (knownGroups.has(itemKey(item))) return
-      knownGroups.add(itemKey(item))
-      next.add(itemKey(item))
-    })
-    openKeys.value = next
-  },
-  { immediate: true },
-)
-
+// Groups start closed; only the group holding the current page opens, so the active item stays visible.
 watch(
   () => route.path,
   () => {

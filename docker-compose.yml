@@ -111,8 +111,8 @@ services:
       backend:
         condition: service_healthy
 
-  # Front em produção: build do Vite servido por um nginx sem root no container. O nginx-main (VPS) repassa
-  # /financial-bot/ para cá tirando o prefixo, igual faz com a API. VITE_* entram no build:
+  # Front em produção: build do Vite servido por um nginx sem root no container. O nginx-main (VPS) serve
+  # https://financial-saas.igorfronza.dev.br: /api/ vai para o backend, o resto para cá. VITE_* entram no build:
   # depois de mudar, `docker compose up -d --build frontend`. Para dev com hot reload, veja docker-compose.dev.yml.
   frontend:
     <<: *hardening
@@ -121,8 +121,8 @@ services:
       dockerfile: Dockerfile
       target: production
       args:
-        - VITE_API_URL=${VITE_API_URL:-/financial-bot/api}
-        - VITE_BASE_PATH=${VITE_BASE_PATH:-/financial-bot/}
+        - VITE_API_URL=${VITE_API_URL:-/api}
+        - VITE_BASE_PATH=${VITE_BASE_PATH:-/}
     container_name: ${PROJECT_NAME:-financial-bot}_frontend
     restart: unless-stopped
     ports:
