@@ -508,6 +508,13 @@ const routes = [
         meta: { permission: 'users.update' },
       },
       {
+        // No permission: the logged-in user's own account (photo, name, password). E-mail follows users.update.
+        path: 'profile',
+        name: 'Profile',
+        component: UserForm,
+        props: { profile: true },
+      },
+      {
         // No permission: Preferências is everyone's; each company tab checks its own (settings.*).
         path: 'settings',
         name: 'Settings',

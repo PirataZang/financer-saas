@@ -1,0 +1,389 @@
+{
+  "branch": "main",
+  "created_at": "2026-12-01T20:45:48.732Z",
+  "author": {
+    "name": "Igor Fronza",
+    "email": "igorfronza20@gmail.com"
+  },
+  "parent": "0dffc0b22af2bdc5e2d16279d4bb6b8b9d861682",
+  "notes": null,
+  "stats": {
+    "files": 62,
+    "additions": 3711,
+    "deletions": 540
+  },
+  "files": [
+    {
+      "status": "M",
+      "path": ".env.example",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "CHANGELOG.md",
+      "additions": 35,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "README.md",
+      "additions": 9,
+      "deletions": 2
+    },
+    {
+      "status": "A",
+      "path": "backend/app/Console/Commands/FilesBucketCommand.php",
+      "additions": 46,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "backend/app/Console/Commands/MercadoPagoRebuildCommand.php",
+      "additions": 38,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Http/Controllers/ActivityLogController.php",
+      "additions": 2,
+      "deletions": 1
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Http/Controllers/AuthController.php",
+      "additions": 29,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Http/Controllers/DocumentController.php",
+      "additions": 24,
+      "deletions": 1
+    },
+    {
+      "status": "A",
+      "path": "backend/app/Http/Controllers/FileController.php",
+      "additions": 19,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "backend/app/Http/Controllers/ProfileController.php",
+      "additions": 72,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Http/Controllers/SettingsController.php",
+      "additions": 21,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Http/Controllers/UserController.php",
+      "additions": 18,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Http/Middleware/SecurityHeaders.php",
+      "additions": 4,
+      "deletions": 1
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Models/Company.php",
+      "additions": 18,
+      "deletions": 2
+    },
+    {
+      "status": "A",
+      "path": "backend/app/Models/StoredFile.php",
+      "additions": 23,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Models/User.php",
+      "additions": 28,
+      "deletions": 2
+    },
+    {
+      "status": "A",
+      "path": "backend/app/Notifications/PasswordResetCode.php",
+      "additions": 42,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Service/AuthService.php",
+      "additions": 55,
+      "deletions": 2
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Service/CompanyService.php",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Service/DocumentService.php",
+      "additions": 3,
+      "deletions": 2
+    },
+    {
+      "status": "A",
+      "path": "backend/app/Service/FileService.php",
+      "additions": 172,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Service/MercadoPagoService.php",
+      "additions": 87,
+      "deletions": 22
+    },
+    {
+      "status": "A",
+      "path": "backend/app/Service/OneTimeCode.php",
+      "additions": 59,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Service/PortalService.php",
+      "additions": 8,
+      "deletions": 32
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Service/UserService.php",
+      "additions": 17,
+      "deletions": 1
+    },
+    {
+      "status": "M",
+      "path": "backend/composer.json",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/composer.lock",
+      "additions": 847,
+      "deletions": 340
+    },
+    {
+      "status": "M",
+      "path": "backend/config/filesystems.php",
+      "additions": 4,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/config/rate-limit.php",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "backend/database/migrations/0001_01_01_000017_create_files_table.php",
+      "additions": 32,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "backend/database/migrations/0001_01_01_000018_add_avatar_to_users.php",
+      "additions": 22,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "backend/database/migrations/0001_01_01_000019_add_logo_to_companies.php",
+      "additions": 22,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/entrypoint.sh",
+      "additions": 3,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/phpunit.xml",
+      "additions": 3,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/routes/api.php",
+      "additions": 17,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/tests/Feature/AuthorizationTest.php",
+      "additions": 11,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "backend/tests/Feature/CompanyLogoTest.php",
+      "additions": 87,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "backend/tests/Feature/FileStorageTest.php",
+      "additions": 143,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/tests/Feature/IntegrationTest.php",
+      "additions": 62,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "backend/tests/Feature/PasswordRecoveryTest.php",
+      "additions": 102,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "backend/tests/Feature/ProfileTest.php",
+      "additions": 108,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "backend/tests/Feature/UserAvatarTest.php",
+      "additions": 112,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "docker-compose.yml",
+      "additions": 38,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/components/company/CompanyFields.vue",
+      "additions": 9,
+      "deletions": 3
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/components/layout/AppSidebar.vue",
+      "additions": 2,
+      "deletions": 1
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/components/layout/CompanySwitcher.vue",
+      "additions": 6,
+      "deletions": 12
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/components/layout/UserMenu.vue",
+      "additions": 7,
+      "deletions": 2
+    },
+    {
+      "status": "A",
+      "path": "frontend/src/components/media/Media.vue",
+      "additions": 198,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "frontend/src/components/media/MediaAvatar.vue",
+      "additions": 59,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "frontend/src/components/media/MediaCropModal.vue",
+      "additions": 283,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/components/ui/ActivityLogModal.vue",
+      "additions": 2,
+      "deletions": 3
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/components/utils/AgGrid.vue",
+      "additions": 38,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/layouts/PortalLayout.vue",
+      "additions": 3,
+      "deletions": 9
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/pages/Login.vue",
+      "additions": 447,
+      "deletions": 63
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/pages/document/DocumentEditor.vue",
+      "additions": 53,
+      "deletions": 2
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/pages/portal/PortalLogin.vue",
+      "additions": 2,
+      "deletions": 9
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/pages/settings/CompanyTab.vue",
+      "additions": 16,
+      "deletions": 3
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/pages/user/UserForm.vue",
+      "additions": 103,
+      "deletions": 13
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/pages/user/UserList.vue",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/router/index.js",
+      "additions": 7,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/stores/auth.js",
+      "additions": 0,
+      "deletions": 10
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/styles/form.scss",
+      "additions": 19,
+      "deletions": 0
+    }
+  ]
+}

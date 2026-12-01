@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Spatie\Activitylog\Models\Activity;
 
 /**
  * Mercado Pago integration: each company links its own account with that account's Access Token
@@ -46,6 +47,12 @@ class MercadoPagoService
     ];
 
     private const FIRST_SYNC_DAYS = 90;
+
+    /**
+     * Every sync reads this far back again, not only what changed since the cursor: a payment or transfer
+     * whose transaction got lost is fetched and recreated on the next run (what the user deleted stays deleted).
+     */
+    private const RESYNC_DAYS = 90;
 
     private const MAX_IMPORT_DAYS = 365;
 
@@ -279,6 +286,41 @@ class MercadoPagoService
         });
     }
 
+    /**
+     * Rebuilds the transactions of every mirrored payment, without calling Mercado Pago: sync only revisits a
+     * payment when it changes there, so a transaction missing for an unchanged payment never came back.
+     * One a user deleted (activity log) comes back deleted, so it stays out of the reports and future syncs.
+     *
+     * @return array{payments: int, created: int, kept_deleted: int}
+     */
+    public function rebuild(Integration $integration): array
+    {
+        return Company::as($integration->company_id, fn () => activity()->withoutLogs(function () use ($integration) {
+            $settings = $this->settings($integration);
+            $timezone = SettingsService::for($integration->company)['finance']['timezone'];
+            $mine = fn () => Transaction::withTrashed()->where('source', TransactionSource::MercadoPago);
+
+            $deletedByUser = Activity::where('subject_type', Transaction::class)->where('event', 'deleted')->get()
+                ->map(fn (Activity $log) => $log->properties['old'] ?? [])
+                ->filter(fn (array $old) => ($old['source'] ?? null) === TransactionSource::MercadoPago->value)
+                ->pluck('external_id')->all();
+            $existing = $mine()->pluck('external_id')->all();
+            $payments = MercadoPagoPayment::where('integration_id', $integration->id)->get();
+
+            foreach ($payments as $payment) {
+                DB::transaction(fn () => $this->syncTransactions(
+                    $payment, $settings, $payment->mp_updated_at->copy()->setTimezone($timezone)->toDateString(),
+                ));
+            }
+
+            $created = $mine()->whereNotIn('external_id', $existing)->get();
+            $deleted = $created->filter(fn (Transaction $t) => in_array($t->external_id, $deletedByUser, true));
+            $deleted->each->delete();
+
+            return ['payments' => $payments->count(), 'created' => $created->count() - $deleted->count(), 'kept_deleted' => $deleted->count()];
+        }));
+    }
+
     /** Integration figures for the finance dashboard (same period as its filters). Null = not connected. */
     public function dashboard(string $from, string $to): ?array
     {
@@ -330,8 +372,7 @@ class MercadoPagoService
         $token = $this->accessToken($integration);
         $settings = $this->settings($integration);
         $timezone = SettingsService::for($integration->company)['finance']['timezone'];
-        $begin = $integration->sync_cursor
-            ?? CarbonImmutable::parse($settings['import_from'] ?? now()->subDays(self::FIRST_SYNC_DAYS)->toDateString(), $timezone)->startOfDay();
+        $begin = $this->windowStart($integration, $integration->sync_cursor, $timezone);
         $cursor = $integration->sync_cursor;
         $count = 0;
 
@@ -409,9 +450,8 @@ class MercadoPagoService
 
         try {
             $timezone = SettingsService::for($integration->company)['finance']['timezone'];
-            // A day of overlap: movements show up in the report a while after they happen (rows are idempotent).
-            $from = $integration->payouts_cursor?->subDay()
-                ?? CarbonImmutable::parse($this->settings($integration)['import_from'] ?? now()->subDays(self::FIRST_SYNC_DAYS)->toDateString(), $timezone)->startOfDay();
+            // Rows are idempotent (payout:<id>), so re-reading RESYNC_DAYS costs nothing and brings back a lost one.
+            $from = $this->windowStart($integration, $integration->payouts_cursor?->subDay(), $timezone);
             $this->client->requestReport($this->accessToken($integration), $from->utc()->format('Y-m-d\TH:i:s\Z'), now()->utc()->format('Y-m-d\TH:i:s\Z'));
             Cache::put($pending, true, now()->addMinutes(3));
 
@@ -474,6 +514,9 @@ class MercadoPagoService
         $updatedAt = Carbon::parse($payment['date_last_updated']);
         $stored = MercadoPagoPayment::firstWhere('mp_id', $payment['id']);
         if ($stored && $stored->mp_updated_at->gte($updatedAt)) {
+            // Unchanged in Mercado Pago: only make sure its transactions exist (a lost one comes back).
+            DB::transaction(fn () => $this->syncTransactions($stored, $settings, $stored->mp_updated_at->copy()->setTimezone($timezone)->toDateString()));
+
             return $updatedAt;
         }
 
@@ -481,24 +524,28 @@ class MercadoPagoService
             ? collect($payment['fee_details'] ?? [])->where('fee_payer', 'collector')->sum('amount')
             : 0;
 
-        $mirror = $stored ?? new MercadoPagoPayment(['mp_id' => $payment['id'], 'integration_id' => $integration->id]);
-        $mirror->fill([
-            'direction' => $direction,
-            'status' => $payment['status'],
-            'status_detail' => $payment['status_detail'] ?? null,
-            'payment_type' => $payment['payment_type_id'] ?? null,
-            'payment_method' => $payment['payment_method_id'] ?? null,
-            'description' => Str::limit(trim((string) ($payment['description'] ?? '')), 200, '') ?: null,
-            'amount' => $payment['transaction_amount'],
-            'fee' => $fee,
-            'net' => $payment['transaction_details']['net_received_amount'] ?? null,
-            'refunded' => $payment['transaction_amount_refunded'] ?? 0,
-            'installments' => max(1, (int) ($payment['installments'] ?? 1)),
-            'date' => Carbon::parse($payment['date_approved'] ?? $payment['date_created'] ?? $payment['date_last_updated'])->setTimezone($timezone)->toDateString(),
-            'mp_updated_at' => $updatedAt,
-        ])->save();
+        // Mirror and transactions together: if the transactions fail (e.g. a category was deactivated), the
+        // payment isn't left marked as up to date, which would keep the next syncs from ever retrying it.
+        DB::transaction(function () use ($integration, $payment, $stored, $direction, $fee, $updatedAt, $settings, $timezone) {
+            $mirror = $stored ?? new MercadoPagoPayment(['mp_id' => $payment['id'], 'integration_id' => $integration->id]);
+            $mirror->fill([
+                'direction' => $direction,
+                'status' => $payment['status'],
+                'status_detail' => $payment['status_detail'] ?? null,
+                'payment_type' => $payment['payment_type_id'] ?? null,
+                'payment_method' => $payment['payment_method_id'] ?? null,
+                'description' => Str::limit(trim((string) ($payment['description'] ?? '')), 200, '') ?: null,
+                'amount' => $payment['transaction_amount'],
+                'fee' => $fee,
+                'net' => $payment['transaction_details']['net_received_amount'] ?? null,
+                'refunded' => $payment['transaction_amount_refunded'] ?? 0,
+                'installments' => max(1, (int) ($payment['installments'] ?? 1)),
+                'date' => Carbon::parse($payment['date_approved'] ?? $payment['date_created'] ?? $payment['date_last_updated'])->setTimezone($timezone)->toDateString(),
+                'mp_updated_at' => $updatedAt,
+            ])->save();
 
-        $this->syncTransactions($mirror, $settings, Carbon::parse($payment['date_last_updated'])->setTimezone($timezone)->toDateString());
+            $this->syncTransactions($mirror, $settings, Carbon::parse($payment['date_last_updated'])->setTimezone($timezone)->toDateString());
+        });
 
         return $updatedAt;
     }
@@ -572,6 +619,24 @@ class MercadoPagoService
         $category->forceFill(['integration_key' => $integrationKey, 'active' => true])->save();
 
         return $category;
+    }
+
+    /**
+     * Where a read starts: the first run goes back to import_from (or FIRST_SYNC_DAYS); later runs to the
+     * cursor or RESYNC_DAYS ago, whichever is earlier, never before import_from.
+     * ponytail: up to MAX_PAGES * PAGE_SIZE payments per run in that window; an account with more than that in
+     * RESYNC_DAYS would keep re-reading the oldest ones. Page from the newest if one ever gets there.
+     */
+    private function windowStart(Integration $integration, ?\DateTimeInterface $cursor, string $timezone): CarbonImmutable
+    {
+        $first = CarbonImmutable::parse($this->settings($integration)['import_from'] ?? now()->subDays(self::FIRST_SYNC_DAYS)->toDateString(), $timezone)->startOfDay();
+        if (!$cursor) {
+            return $first;
+        }
+
+        $lookback = CarbonImmutable::now($timezone)->subDays(self::RESYNC_DAYS)->startOfDay();
+
+        return $lookback->min(CarbonImmutable::instance($cursor))->max($first);
     }
 
     private function accessToken(Integration $integration): string

@@ -26,7 +26,7 @@
 
       <div v-else class="entry-list">
         <div v-for="entry in filtered" :key="entry.id" class="entry-card">
-          <div class="entry-avatar">{{ initials(entry.causer_name) }}</div>
+          <MediaAvatar class="entry-avatar" :name="entry.causer_name" :url="entry.causer_avatar_url" />
 
           <div class="entry-body">
             <div class="entry-header">
@@ -61,6 +61,7 @@
 import { ref, computed, watch } from 'vue'
 import Modal from '@/components/utils/Modal.vue'
 import Input from '@/components/utils/Input.vue'
+import MediaAvatar from '@/components/media/MediaAvatar.vue'
 import { apiFetch } from '@/services/api'
 
 const props = defineProps({
@@ -125,8 +126,6 @@ const filtered = computed(() => {
     )
   })
 })
-
-const initials = (name) => (name || '?').trim().charAt(0).toUpperCase()
 
 const humanizeField = (field) => field.replace(/_/g, ' ').toUpperCase()
 

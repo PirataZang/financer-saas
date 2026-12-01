@@ -19,7 +19,10 @@ class SecurityHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('Referrer-Policy', 'no-referrer');
-        $response->headers->set('Cache-Control', 'no-store, private');
+        // Uploaded files (behind expiring signed links, immutable) set their own private cache.
+        if (!$request->routeIs('files.show')) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+        }
 
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000');

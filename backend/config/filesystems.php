@@ -15,6 +15,10 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Where uploaded files (StoredFile, App\Service\FileService) go: `s3` (RustFS in docker-compose, or AWS S3 / R2 /
+    // B2 in production: only AWS_* changes) or `local` (storage/app/private, e.g. tests and runs without a bucket).
+    'files' => env('FILES_DISK', 'local'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

@@ -5,7 +5,10 @@ namespace App\Models;
 use App\Attributes\ProtectedColumns;
 use App\Models\Concerns\Auditable;
 use Closure;
+use App\Service\FileService;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -20,14 +23,15 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
     'name', 'trade_name', 'document', 'description',
     'zip_code', 'street', 'number', 'neighborhood', 'city', 'state', 'country', 'expires_at',
 ])]
-#[ProtectedColumns(['token', 'telegram_code', 'mail_settings'])]
+#[ProtectedColumns(['token', 'telegram_code', 'mail_settings', 'logo_file_id'])]
+#[Hidden(['logo'])]
 class Company extends Model
 {
     use Auditable, SoftDeletes;
 
     public const DEFAULT_ID = 1;
 
-    protected $appends = ['active'];
+    protected $appends = ['active', 'logo_url'];
 
     protected function casts(): array
     {
@@ -41,6 +45,18 @@ class Company extends Model
                 throw new AccessDeniedHttpException('A empresa padrão não pode ser excluída.');
             }
         });
+    }
+
+    /** The logo (SettingsController::uploadLogo). Unscoped: it is shown outside the company too (switcher, portal). */
+    public function logo(): BelongsTo
+    {
+        return $this->belongsTo(StoredFile::class, 'logo_file_id')->withoutGlobalScopes();
+    }
+
+    /** "/files/{uuid}?{signed query}", relative to the API URL; null without a logo. */
+    protected function logoUrl(): Attribute
+    {
+        return Attribute::get(fn () => app(FileService::class)->url($this->logo));
     }
 
     /** Id of the company every query is scoped to, or null (scoped queries then return nothing). */

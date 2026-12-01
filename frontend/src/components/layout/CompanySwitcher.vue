@@ -11,7 +11,7 @@
   >
     <template #value>
       <span class="pill">
-        <span class="avatar" :class="{ 'is-inactive': !current.active }">{{ current.initials }}</span>
+        <MediaAvatar class="avatar" :class="{ 'is-inactive': !current.active }" :name="current.label" :url="current.logo" variant="company" />
         <span class="pill__text">
           <strong class="pill__name">{{ current.label }}</strong>
           <span class="pill__meta" :class="{ 'is-warning': !current.active }">
@@ -25,7 +25,7 @@
 
     <template #option="{ option }">
       <span class="option">
-        <span class="avatar avatar--sm" :class="{ 'is-inactive': !option.active }">{{ option.initials }}</span>
+        <MediaAvatar class="avatar avatar--sm" :class="{ 'is-inactive': !option.active }" :name="option.label" :url="option.logo" variant="company" />
         <span class="option__label">{{ option.label }}</span>
         <i v-if="!option.active" class="fa-solid fa-lock option__lock" title="Licença inativa" aria-label="Licença inativa" />
       </span>
@@ -41,7 +41,7 @@
 
   <!-- Everyone else: which company this is, informative only. -->
   <div v-else class="switcher switcher--static pill" :title="`Empresa: ${current.label}`">
-    <span class="avatar" :class="{ 'is-inactive': !current.active }">{{ current.initials }}</span>
+    <MediaAvatar class="avatar" :class="{ 'is-inactive': !current.active }" :name="current.label" :url="current.logo" variant="company" />
     <span class="pill__text">
       <strong class="pill__name">{{ current.label }}</strong>
       <span class="pill__meta">Empresa</span>
@@ -53,19 +53,13 @@
 import { computed, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import Select from '@/components/utils/Select.vue'
+import MediaAvatar from '@/components/media/MediaAvatar.vue'
 
 const auth = useAuthStore()
 
-// "Padaria São José Ltda" → "PS": first letters of the first two meaningful words.
-const IGNORED = new Set(['ltda', 'eireli', 'me', 'epp', 'sa', 's/a', 'de', 'da', 'do', 'das', 'dos', 'e'])
-const initials = (name = '') => {
-  const words = name.split(/\s+/).filter((w) => w && !IGNORED.has(w.toLowerCase()))
-  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || '?').slice(0, 2)).toUpperCase()
-}
-
 const describe = (c = {}) => {
   const label = c.trade_name || c.name || ''
-  return { value: c.id, label, initials: initials(label), active: c.active !== false }
+  return { value: c.id, label, logo: c.logo_url, active: c.active !== false }
 }
 
 const current = computed(() => describe(auth.user?.company))
@@ -86,7 +80,7 @@ watch(selectedId, (id) => {
 <style lang="scss" scoped>
 @use '@/styles/colors' as *;
 
-// --- Avatar: the company's initials; amber when the license is off ---
+// --- Avatar: the company's logo or initials; amber when the license is off ---
 .avatar {
   flex: 0 0 32px;
   width: 32px;

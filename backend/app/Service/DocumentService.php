@@ -135,7 +135,8 @@ class DocumentService
         // data: is needed for images pasted straight into the editor (stored as base64).
         $config->set('URI.AllowedSchemes', ['http' => true, 'https' => true, 'mailto' => true, 'data' => true]);
 
-        return (new HTMLPurifier($config))->purify($html);
+        // Images uploaded to the storage are kept as src="/api/files/{uuid}", never as a signed link that expires.
+        return app(FileService::class)->canonicalize((new HTMLPurifier($config))->purify($html));
     }
 
     /**
@@ -181,7 +182,7 @@ class DocumentService
             ]);
         }
 
-        return $this->toPdfHtml($document, $this->replaceVariables($content, $values));
+        return $this->toPdfHtml($document, app(FileService::class)->inline($this->replaceVariables($content, $values)));
     }
 
     /**

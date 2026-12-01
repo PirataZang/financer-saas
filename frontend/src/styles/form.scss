@@ -346,3 +346,22 @@
   color: var(--color-text-muted);
   font-size: 0.9rem;
 }
+
+// Photo/logo (ImagePicker) beside the first fields, aligned with the inputs:
+// <div class="col-12 form-identity"><ImagePicker /><div class="form-grid">...</div></div>
+.form-identity {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.form-identity > .form-grid {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .form-identity {
+    align-items: flex-start;
+  }
+}

@@ -50,7 +50,7 @@ class ActivityLogController extends Controller
 
         $activities = Activity::forSubject($subject)
             // A master acting in this company belongs to another one: load the name anyway.
-            ->with(['causer' => fn ($query) => $query->withoutGlobalScope('company')])
+            ->with(['causer' => fn ($query) => $query->withoutGlobalScope('company')->with('avatar')])
             ->latest()
             ->latest('id') // same-second entries keep their real order
             ->get();
@@ -69,6 +69,7 @@ class ActivityLogController extends Controller
             'id' => $activity->id,
             'event' => $activity->event,
             'causer_name' => $activity->causer?->name ?? 'Sistema',
+            'causer_avatar_url' => $activity->causer?->avatar_url,
             'created_at' => $activity->created_at,
             'changes' => $fields->map(fn (string $field) => [
                 'field' => $field,

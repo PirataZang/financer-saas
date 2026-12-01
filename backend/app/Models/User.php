@@ -15,7 +15,10 @@ use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use App\Service\FileService;
 use Illuminate\Foundation\Auth\Access\Authorizable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Cache;
@@ -26,8 +29,8 @@ use Illuminate\Support\Facades\Cache;
  * locked: only the database changes it (/auth/me states it explicitly, for the user themselves).
  */
 #[Fillable(['name', 'email', 'password', 'active'])]
-#[Hidden(['password', 'remember_token'])]
-#[ProtectedColumns(['token'], locked: ['master'])]
+#[Hidden(['password', 'remember_token', 'avatar'])]
+#[ProtectedColumns(['token', 'avatar_file_id'], locked: ['master'])]
 class User extends Model implements AuthenticatableContract, AuthorizableContract, CanResetPasswordContract
 {
     use Authenticatable, Authorizable, CanResetPassword, MustVerifyEmail;
@@ -60,6 +63,12 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
                 $user->expire_at = null;
             }
         });
+
+        static::deleted(function (User $user) {
+            if ($user->avatar) {
+                app(FileService::class)->delete($user->avatar);
+            }
+        });
     }
 
     /**
@@ -70,6 +79,23 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     public function isManageableBy(User $actor): bool
     {
         return !$this->master && ($actor->master || !array_diff($this->permissionKeys(), $actor->permissionKeys()));
+    }
+
+    protected $appends = ['avatar_url'];
+
+    /**
+     * The photo (UserService::setAvatar). No company scope: the id is set only by the server, and a master
+     * working in another company keeps their own photo.
+     */
+    public function avatar(): BelongsTo
+    {
+        return $this->belongsTo(StoredFile::class, 'avatar_file_id')->withoutGlobalScopes();
+    }
+
+    /** "/files/{uuid}?{signed query}", relative to the API URL; null without a photo. */
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(fn () => app(FileService::class)->url($this->avatar));
     }
 
     public function permissions(): BelongsToMany

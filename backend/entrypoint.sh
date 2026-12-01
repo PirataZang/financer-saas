@@ -37,6 +37,9 @@ if [ -f "artisan" ]; then
     # Run migrations
     echo "🌶️  Running migrations..."
     php artisan migrate --force --seed
+
+    # Uploads bucket (FILES_DISK=s3). Not fatal: the API still starts, only uploads wait for the storage.
+    php artisan files:bucket || echo "⚠️  Storage de arquivos indisponível."
 else
     echo "⚠️  Laravel codebase not found in /var/www/html."
     echo "👉 To initialize a new Laravel project, please run:"

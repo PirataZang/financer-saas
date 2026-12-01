@@ -31,6 +31,12 @@ return [
         'decay_seconds' => (int) env('RATE_LIMIT_AUTH_DECAY', 30),
     ],
 
+    // Password recovery codes (each one may land in someone's inbox). Also capped per account in AuthService.
+    'password-code' => [
+        'max_attempts' => (int) env('RATE_LIMIT_PASSWORD_CODE_MAX', 5),
+        'decay_seconds' => (int) env('RATE_LIMIT_PASSWORD_CODE_DECAY', 600),
+    ],
+
     // Portal do cliente: e-mail checks + code e-mails (each one also lands in a customer's inbox).
     'portal-code' => [
         'max_attempts' => (int) env('RATE_LIMIT_PORTAL_CODE_MAX', 10),

@@ -5,7 +5,11 @@
   </div>
 
   <form v-else @submit.prevent="save">
-    <CompanyFields ref="fields" v-model="form" />
+    <CompanyFields ref="fields" v-model="form">
+      <template #logo>
+        <Media ref="logo" :url="logoUrl" :name="form.trade_name || form.name" variant="company" @error="error = $event" />
+      </template>
+    </CompanyFields>
 
     <h3 class="form-section portal-section">Portal do cliente</h3>
     <p class="field-hint portal-hint">Envie este link aos seus clientes para acompanharem projetos, contas e avisos.</p>
@@ -30,6 +34,7 @@ import { useAuthStore } from '@/stores/auth'
 import CompanyFields from '@/components/company/CompanyFields.vue'
 import FormActions from '@/components/ui/FormActions.vue'
 import PortalLinkField from '@/components/portal/PortalLinkField.vue'
+import Media from '@/components/media/Media.vue'
 
 const FIELDS = ['name', 'trade_name', 'document', 'description', 'zip_code', 'street', 'number', 'neighborhood', 'city', 'state', 'country']
 
@@ -40,13 +45,18 @@ const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
 const portalSlug = ref('')
+// Logo: Media holds the pending change, sent with Salvar.
+const logo = ref(null)
+const logoUrl = ref(null)
 
 const apply = (data) => {
   FIELDS.forEach((key) => (form.value[key] = data[key] ?? ''))
   portalSlug.value = data.portal_slug || portalSlug.value
+  logoUrl.value = data.logo_url ?? null
 }
 
 const load = async () => {
+  logo.value?.reset() // "Descartar alterações" drops a picked logo too
   loading.value = true
   error.value = ''
   try {
@@ -68,8 +78,11 @@ const save = async () => {
     const response = await apiFetch('/settings/company', { method: 'PUT', body: JSON.stringify(form.value) })
     const data = await response.json()
     if (!response.ok) throw new Error(Object.values(data.errors || {})[0]?.[0] || data.message || 'Não foi possível salvar.')
-    apply(data)
-    // The header pill shows the company name.
+    const withLogo = await logo.value.save('/settings/company/logo').catch((err) => {
+      throw new Error(`Dados salvos, mas a logo não: ${err.message}`)
+    })
+    apply(withLogo ?? data)
+    // The header pill and the sidebar show the company name and logo.
     await auth.refreshUser()
     swal.toastSuccess('Dados da empresa atualizados.')
   } catch (err) {

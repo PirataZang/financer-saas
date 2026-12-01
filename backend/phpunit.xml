@@ -33,6 +33,9 @@
         <server name="DB_DATABASE" value=":memory:" force="true"/>
         <env name="DB_URL" value="" force="true"/>
         <server name="DB_URL" value="" force="true"/>
+        <!-- The dev container exports SEED_DEMO=true: tests decide for themselves. -->
+        <env name="SEED_DEMO" value="false" force="true"/>
+        <server name="SEED_DEMO" value="false" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
         <server name="MAIL_MAILER" value="array" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>

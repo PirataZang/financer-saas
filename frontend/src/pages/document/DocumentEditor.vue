@@ -111,6 +111,10 @@
         <button type="button" class="tb-btn" title="Inserir link" @click="insertLink">
           <i class="fa-solid fa-link" />
         </button>
+        <button type="button" class="tb-btn" title="Inserir imagem (PNG, JPG, GIF ou WebP, até 5 MB)" :disabled="uploading" @click="imageInput.click()">
+          <i :class="uploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-image'" />
+        </button>
+        <input ref="imageInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden @change="pickImage" />
         <button type="button" class="tb-btn" title="Linha horizontal" @click="exec('insertHorizontalRule')">
           <i class="fa-solid fa-ruler-horizontal" />
         </button>
@@ -173,6 +177,7 @@
             v-html="initialContent"
             @mouseup="saveSelection"
             @keyup="saveSelection"
+            @paste="pasteImage"
           />
           <div class="page-breaks" aria-hidden="true">
             <div
@@ -198,7 +203,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { apiFetch } from '@/services/api'
+import { API_URL, apiFetch } from '@/services/api'
 import { normalize } from '@/permissions'
 import Input from '@/components/utils/Input.vue'
 import Switch from '@/components/utils/Switch.vue'
@@ -323,6 +328,47 @@ const serialize = () => {
 
 const insertVariable = (key) => exec('insertHTML', pillHtml(key))
 
+// Images live in the file storage. The content keeps src="/api/files/{uuid}" (the API normalizes it on save);
+// to show them, each gets the signed, expiring link the API sent in `files` (an <img> can't send the session token).
+const imageInput = ref(null)
+const uploading = ref(false)
+const fileUrl = (uuid, query) => `${API_URL}/files/${uuid}?${query}`
+const withFileLinks = (html, files = {}) =>
+  html.replace(/src="\/api\/files\/([0-9a-f-]{36})"/gi, (match, uuid) => (files[uuid] ? `src="${fileUrl(uuid, files[uuid])}"` : match))
+
+const uploadImages = async (files) => {
+  uploading.value = true
+  error.value = ''
+  try {
+    for (const file of files) {
+      const body = new FormData()
+      body.append('image', file)
+      const response = await apiFetch('/documents/images', { method: 'POST', body, headers: { Accept: 'application/json' } })
+      const data = await response.json()
+      if (!response.ok) throw new Error(Object.values(data.errors || {})[0]?.[0] || data.message || 'Não foi possível enviar a imagem.')
+      exec('insertHTML', `<img src="${fileUrl(data.uuid, data.query)}" alt="">`)
+    }
+  } catch (err) {
+    error.value = err.message
+  } finally {
+    uploading.value = false
+  }
+}
+
+const pickImage = (event) => {
+  uploadImages([...event.target.files])
+  event.target.value = ''
+}
+
+// A pasted image (print, copied picture) goes to the storage instead of becoming base64 inside the document.
+const pasteImage = (event) => {
+  const images = [...(event.clipboardData?.files || [])].filter((file) => file.type.startsWith('image/'))
+  if (!images.length) return
+  event.preventDefault()
+  saveSelection()
+  uploadImages(images)
+}
+
 const fetchVariables = async () => {
   const response = await apiFetch('/documents/variables')
   if (response.ok) variables.value = await response.json()
@@ -343,7 +389,7 @@ const fetchDocument = async () => {
     form.value.subject = data.subject || ''
     form.value.description = data.description || ''
     form.value.active = data.active ?? true
-    initialContent.value = decorate(data.content || '')
+    initialContent.value = decorate(withFileLinks(data.content || '', data.files))
   } catch (err) {
     error.value = err.message
   } finally {
@@ -741,6 +787,11 @@ onBeforeUnmount(() => {
   font-size: 0.6875rem;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.doc-sheet :deep(img) {
+  max-width: 100%;
+  height: auto;
 }
 
 .doc-sheet :deep(.var-pill) {

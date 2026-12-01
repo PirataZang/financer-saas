@@ -61,16 +61,6 @@ export const useAuthStore = defineStore('auth', {
     preferences(state) {
       return state.user?.preferences ?? {}
     },
-
-    userInitials(state) {
-      if (!state.user?.name) return '?'
-      return state.user.name
-        .split(' ')
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0].toUpperCase())
-        .join('')
-    },
   },
 
   actions: {

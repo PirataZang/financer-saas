@@ -204,7 +204,18 @@ class AuthorizationTest extends TestCase
             'App\Http\Controllers\ActivityLogController@index', // checks per subject type
             'App\Http\Controllers\ZipCodeController@show', // public address data, auth only
             'App\Http\Controllers\SettingsController@updatePreferences', // the user's own preferences
+            // Meu perfil: the user's own name, password (current one required) and photo.
+            'App\Http\Controllers\ProfileController@update',
+            'App\Http\Controllers\ProfileController@uploadAvatar',
+            'App\Http\Controllers\ProfileController@deleteAvatar',
             'App\Http\Controllers\CustomerController@register', // public route, throttle:public
+            // Uploaded files: a signed, expiring link for one file + company (FileService), no session.
+            'App\Http\Controllers\FileController@show',
+            // documents.create OR documents.update, checked in the action.
+            'App\Http\Controllers\DocumentController@uploadImage',
+            // Password recovery, before login (throttled; same answer whether the account exists or not).
+            'App\Http\Controllers\AuthController@sendPasswordCode',
+            'App\Http\Controllers\AuthController@resetPassword',
             // Bot integration: BotMiddleware (bot token + activated Telegram user), not user permissions.
             'App\Http\Controllers\Bot\BotController@activate',
             'App\Http\Controllers\Bot\BotController@me',

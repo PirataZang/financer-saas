@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Attributes\Permission;
+use App\Service\FileService;
 use App\Service\UserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -77,6 +78,23 @@ class UserController extends Controller
         $user = $this->userService->update($id, $validated);
 
         return response()->json($user);
+    }
+
+    /**
+     * Upload the user's photo. The screen crops and shrinks it to a small square before sending.
+     */
+    #[Permission('users.update')]
+    public function uploadAvatar(Request $request, int $id): JsonResponse
+    {
+        $request->validate(['image' => FileService::SQUARE_IMAGE_RULES]);
+
+        return response()->json($this->userService->setAvatar($id, $request->file('image')));
+    }
+
+    #[Permission('users.update')]
+    public function deleteAvatar(int $id): JsonResponse
+    {
+        return response()->json($this->userService->setAvatar($id, null));
     }
 
     /**

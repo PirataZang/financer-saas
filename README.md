@@ -128,7 +128,7 @@ flowchart LR
 ## 🚀 Rodando localmente
 
 ```bash
-cp .env.example .env   # preencha DB_PASSWORD e REDIS_PASSWORD (openssl rand -hex 24)
+cp .env.example .env   # preencha DB_PASSWORD, REDIS_PASSWORD, S3_ACCESS_KEY e S3_SECRET_KEY (openssl rand -hex 24)
 docker compose up -d --build
 ```
 
@@ -154,7 +154,7 @@ telas/recursos, e [`mercadopago.md`](mercadopago.md) para o planejamento do mód
 ## Subindo o projeto
 
 ```bash
-cp .env.example .env      # preencha DB_PASSWORD e REDIS_PASSWORD (openssl rand -hex 24)
+cp .env.example .env      # preencha DB_PASSWORD, REDIS_PASSWORD, S3_ACCESS_KEY e S3_SECRET_KEY (openssl rand -hex 24)
 docker compose up -d --build
 ```
 
@@ -175,7 +175,14 @@ Serviços do `docker-compose.yml`:
 | `bot` | Bot do Telegram |
 | `scheduler` | `schedule:work`: só **agenda** (sincronização a cada 30 min e pedido de relatório às 8h, 15h e 20h) |
 | `queue` | `queue:work`: executa os jobs enfileirados (`backend/app/Jobs`); reinicia a cada hora para pegar deploy |
+| `storage` | Arquivos enviados (imagens dos documentos), compatível com S3 (RustFS). Console em http://localhost:9001 |
 | `postgres`, `redis` | Banco, cache e fila |
+
+**Arquivos.** Cada arquivo tem uma linha na tabela `files` com `company_id` (escopo de empresa como qualquer registro) e
+fica no bucket em `companies/{company_id}/...`. O bucket é privado e só o backend fala com ele: o navegador recebe cada
+arquivo por um link assinado para aquele arquivo e aquela empresa, que expira em 2 horas. Em produção, troque o RustFS
+por AWS S3, Cloudflare R2 ou Backblaze B2 só pelo `.env` (`S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` e as chaves). Se
+continuar no RustFS da VPS, faça backup do volume `storage_data`.
 
 Jobs que falharem ficam na tabela `failed_jobs` (`docker compose exec backend php artisan queue:failed`). Sem o
 `queue` rodando, nada sincroniza. Para depurar uma sincronização sem a fila:

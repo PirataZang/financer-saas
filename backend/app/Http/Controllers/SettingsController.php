@@ -6,6 +6,7 @@ use App\Attributes\Permission;
 use App\Enums\TransactionStatus;
 use App\Service\BotActivationService;
 use App\Service\CompanyMailService;
+use App\Service\FileService;
 use App\Service\PortalService;
 use App\Service\SettingsService;
 use Illuminate\Http\JsonResponse;
@@ -39,6 +40,26 @@ class SettingsController extends Controller
         $validated = $request->validate($this->settingsService->companyRules());
 
         return response()->json($this->settingsService->updateCompany($validated));
+    }
+
+    /** The company's logo. The screen fits it into a small transparent square before sending. */
+    #[Permission('settings.company')]
+    public function uploadLogo(Request $request, FileService $files): JsonResponse
+    {
+        $request->validate(['image' => FileService::SQUARE_IMAGE_RULES]);
+        $company = $this->settingsService->company();
+        $files->replace($company, 'logo_file_id', $request->file('image'), 'logos');
+
+        return response()->json($company->load('logo'));
+    }
+
+    #[Permission('settings.company')]
+    public function deleteLogo(FileService $files): JsonResponse
+    {
+        $company = $this->settingsService->company();
+        $files->replace($company, 'logo_file_id', null, 'logos');
+
+        return response()->json($company->load('logo'));
     }
 
     #[Permission('settings.appearance')]

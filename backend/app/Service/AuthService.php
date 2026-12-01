@@ -4,7 +4,9 @@ namespace App\Service;
 
 use App\Models\Company;
 use App\Models\User;
+use App\Notifications\PasswordResetCode;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -16,6 +18,11 @@ class AuthService
     private const LOGIN_MAX_FAILURES = 10;
 
     private const LOGIN_LOCK_SECONDS = 900;
+
+    /** Recovery e-mails per account in PASSWORD_CODE_WINDOW seconds: nobody floods a user's inbox from many IPs. */
+    private const PASSWORD_CODE_MAX = 3;
+
+    private const PASSWORD_CODE_WINDOW = 900;
 
     /** bcrypt of a random string nobody knows, compared against when the e-mail doesn't exist. */
     private const DUMMY_HASH = '$2y$12$Q3k0V0x8m4cW1n7Yb5hJXeTt0tq2bVq7F3yqk1C8Q6l1y0pZr2W5K';
@@ -86,11 +93,11 @@ class AuthService
             ...$user->toArray(),
             'master' => $user->master,
             'permissions' => $user->permissionKeys(),
-            'company' => [...$company->only(['id', 'name', 'trade_name', 'active']), 'settings' => SettingsService::for($company)],
+            'company' => [...$company->only(['id', 'name', 'trade_name', 'active', 'logo_url']), 'settings' => SettingsService::for($company)],
             'preferences' => SettingsService::preferences($user),
             // Masters switch between every company (company switcher), active or not.
             'companies' => $user->master
-                ? Company::orderBy('name')->get()->map->only(['id', 'name', 'trade_name', 'active'])
+                ? Company::with('logo')->orderBy('name')->get()->map->only(['id', 'name', 'trade_name', 'active', 'logo_url'])
                 : [],
         ];
     }
@@ -107,6 +114,52 @@ class AuthService
         }
 
         return $user;
+    }
+
+    /**
+     * Password recovery, step 1. The caller always gets the same answer: no account, an inactive one, a master
+     * (changed only in the database) or too many requests all look like a sent code, so the screen can't be
+     * used to find out who has an account. The e-mail goes through the queue (PasswordResetCode).
+     */
+    public function sendPasswordCode(string $email): void
+    {
+        $user = $this->recoverableUser($email);
+        $throttleKey = 'password-code:'.mb_strtolower($email);
+
+        if (!$user || RateLimiter::tooManyAttempts($throttleKey, self::PASSWORD_CODE_MAX)) {
+            return;
+        }
+
+        RateLimiter::hit($throttleKey, self::PASSWORD_CODE_WINDOW);
+        $code = OneTimeCode::issue(self::passwordCodeKey($user));
+        // On-demand route, not the User: the queue worker has no current company, so a serialized User wouldn't reload.
+        Notification::route('mail', $user->email)->notify(new PasswordResetCode($code, $user->name, OneTimeCode::TTL_MINUTES));
+    }
+
+    /**
+     * Password recovery, step 2: e-mail + code + new password. The new password ends every open session
+     * (User::saving) and lifts the login lock of this account.
+     */
+    public function resetPassword(string $email, string $code, string $password): void
+    {
+        $user = $this->recoverableUser($email)
+            ?? throw ValidationException::withMessages(['code' => ['Código inválido ou expirado. Confira ou peça um novo.']]);
+
+        OneTimeCode::consume(self::passwordCodeKey($user), $code);
+        $user->update(['password' => $password]);
+        RateLimiter::clear('login:'.mb_strtolower($email));
+    }
+
+    private function recoverableUser(string $email): ?User
+    {
+        $user = User::withoutGlobalScope('company')->where('email', $email)->first();
+
+        return $user && $user->active && !$user->master ? $user : null;
+    }
+
+    private static function passwordCodeKey(User $user): string
+    {
+        return "password:code:{$user->id}";
     }
 
     /**

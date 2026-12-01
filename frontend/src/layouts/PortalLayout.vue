@@ -3,7 +3,7 @@
     <header class="portal-top">
       <div class="portal-top__inner">
         <router-link :to="{ name: 'PortalHome', params: { slug } }" class="portal-brand">
-          <span class="portal-brand__mark" aria-hidden="true">{{ initials(company?.name) }}</span>
+          <MediaAvatar class="portal-brand__mark" aria-hidden="true" :name="company?.name" :url="company?.logo_url" variant="company" />
           <span class="portal-brand__text">
             <strong>{{ company?.name || 'Portal do cliente' }}</strong>
             <small>Portal do cliente</small>
@@ -30,7 +30,7 @@
         </nav>
 
         <button type="button" class="portal-exit" :title="`Sair (${customer?.name || ''})`" @click="logout">
-          <span class="portal-exit__avatar" aria-hidden="true">{{ initials(customer?.name) }}</span>
+          <MediaAvatar class="portal-exit__avatar" aria-hidden="true" :name="customer?.name" />
           <span class="sr-only">Sair do portal</span>
           <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true" />
         </button>
@@ -51,6 +51,7 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { usePortalStore } from '@/stores/portal'
+import MediaAvatar from '@/components/media/MediaAvatar.vue'
 import { swal } from '@/plugins/swal'
 import { applyAppearance, resetAppearance } from '@/utils/theme'
 
@@ -72,13 +73,6 @@ const unseen = (item) => (item.name === 'PortalAnnouncements' ? portal.unseenAnn
 
 const isActive = (item) => item.name === route.name || item.also?.includes(route.name)
 
-const initials = (name) =>
-  String(name || '?')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('')
 
 const logout = async () => {
   const ok = await swal.confirm({ title: 'Sair do portal?', text: 'Para entrar de novo, você recebe um novo código por e-mail.', confirmButtonText: 'Sair', icon: 'question' })

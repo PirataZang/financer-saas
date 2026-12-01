@@ -9,6 +9,7 @@ use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\FileController;
 use App\Http\Controllers\GoalController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\IntegrationController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Portal\PortalController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ZipCodeController;
 use Illuminate\Support\Facades\DB;
@@ -25,12 +27,17 @@ use Illuminate\Support\Facades\Route;
 
 // Every route below also passes `throttle:default` (bootstrap/app.php); profiles in config/rate-limit.php.
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:authentication');
+Route::post('/auth/password/code', [AuthController::class, 'sendPasswordCode'])->middleware('throttle:password-code');
+Route::post('/auth/password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:authentication');
 
 // Public (unauthenticated) endpoints: always validated + `throttle:public`. The company is
 // identified by its token, so a form only feeds the company it was published for.
 Route::prefix('public/{token}')->middleware('throttle:public')->group(function () {
     Route::post('/customers', [CustomerController::class, 'register']);
 });
+
+// Uploaded files: no session, a link signed for one file + company that expires (FileService).
+Route::get('/files/{uuid}', [FileController::class, 'show'])->whereUuid('uuid')->name('files.show')->middleware('signed:relative');
 
 // Telegram bot integration: BotMiddleware (BOT_API_TOKEN + activated Telegram user), limits
 // keyed per Telegram user. The bot can read categories and the balancete, and create transactions.
@@ -71,6 +78,11 @@ Route::middleware(['auth', 'company', 'permission'])->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
+    // Meu perfil: the logged-in user's own name, password and photo (no permission: only their own account).
+    Route::put('/profile', [ProfileController::class, 'update']);
+    Route::post('/profile/avatar', [ProfileController::class, 'uploadAvatar']);
+    Route::delete('/profile/avatar', [ProfileController::class, 'deleteAvatar']);
+
     Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
 
     Route::prefix('users')->group(function () {
@@ -80,6 +92,8 @@ Route::middleware(['auth', 'company', 'permission'])->group(function () {
         Route::put('/{id}', [UserController::class, 'update']);
         Route::delete('/{id}', [UserController::class, 'delete']);
         Route::put('/{id}/permissions', [UserController::class, 'permissions']);
+        Route::post('/{id}/avatar', [UserController::class, 'uploadAvatar']);
+        Route::delete('/{id}/avatar', [UserController::class, 'deleteAvatar']);
     });
 
     Route::prefix('customers')->group(function () {
@@ -128,6 +142,7 @@ Route::middleware(['auth', 'company', 'permission'])->group(function () {
     Route::prefix('documents')->group(function () {
         Route::get('/', [DocumentController::class, 'list']);
         Route::get('/variables', [DocumentController::class, 'variables']);
+        Route::post('/images', [DocumentController::class, 'uploadImage']);
         Route::get('/{id}/emit', [DocumentController::class, 'emit']);
         Route::get('/{id}', [DocumentController::class, 'index']);
         Route::post('/', [DocumentController::class, 'create']);
@@ -173,6 +188,8 @@ Route::middleware(['auth', 'company', 'permission'])->group(function () {
     Route::prefix('settings')->group(function () {
         Route::get('/company', [SettingsController::class, 'company']);
         Route::put('/company', [SettingsController::class, 'updateCompany']);
+        Route::post('/company/logo', [SettingsController::class, 'uploadLogo']);
+        Route::delete('/company/logo', [SettingsController::class, 'deleteLogo']);
         Route::put('/appearance', [SettingsController::class, 'updateAppearance']);
         Route::get('/finance', [SettingsController::class, 'finance']);
         Route::put('/finance', [SettingsController::class, 'updateFinance']);

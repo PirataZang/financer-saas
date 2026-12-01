@@ -2,7 +2,7 @@
   <aside class="sidebar" :class="{ visible, expanded: isExpanded }">
     <div class="sidebar__panel">
       <div class="brand">
-        <div class="brand__mark" aria-hidden="true"><i class="fa-solid fa-chart-line" /></div>
+        <MediaAvatar class="brand__mark" aria-hidden="true" :url="auth.user?.company?.logo_url" variant="company"><i class="fa-solid fa-chart-line" /></MediaAvatar>
         <div v-show="isExpanded" class="brand__text">
           <strong :title="brandName">{{ brandName }}</strong>
           <span>Painel Admin</span>
@@ -32,6 +32,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { menuItems as allowedMenuItems, menuTree } from '@/permissions'
 import SidebarMenuItem from './SidebarMenuItem.vue'
+import MediaAvatar from '@/components/media/MediaAvatar.vue'
 import { APP_NAME } from '@/utils/theme'
 
 // Open/closed is owned by AppLayout (topbar toggle, saved as a user preference). Expanded = fixed

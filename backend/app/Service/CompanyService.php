@@ -15,7 +15,7 @@ class CompanyService
 {
     public function list(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        $query = Company::query();
+        $query = Company::with('logo');
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];

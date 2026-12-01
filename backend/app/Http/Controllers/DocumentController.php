@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Attributes\Permission;
 use App\Service\DocumentService;
+use App\Service\FileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -11,6 +12,7 @@ class DocumentController extends Controller
 {
     public function __construct(
         protected DocumentService $documentService,
+        protected FileService $files,
     ) {
     }
 
@@ -35,10 +37,31 @@ class DocumentController extends Controller
         return response()->json(collect(DocumentService::VARIABLES)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values());
     }
 
+    /** With `files`: uuid => signed query for each image of the content (DocumentEditor builds the <img> links). */
     #[Permission('documents.view')]
     public function index(int $id): JsonResponse
     {
-        return response()->json($this->documentService->index($id));
+        $document = $this->documentService->index($id);
+
+        return response()->json([...$document->toArray(), 'files' => $this->files->links($document->content ?? '')]);
+    }
+
+    /**
+     * Image for the editor (toolbar button or paste), stored for the current company. Whoever can create or
+     * edit a document can add images to it, hence the explicit check instead of a single #[Permission].
+     */
+    public function uploadImage(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->hasPermission('documents.create') || $user->hasPermission('documents.update'), 403, 'Você não possui permissão para realizar esta ação.');
+
+        $request->validate(['image' => FileService::IMAGE_RULES], [
+            'image.mimes' => 'Envie uma imagem PNG, JPG, GIF ou WebP.',
+            'image.max' => 'A imagem passa de 5 MB.',
+        ]);
+        $file = $this->files->store($request->file('image'), 'documents', $user);
+
+        return response()->json(['uuid' => $file->uuid, 'query' => $this->files->signedQuery($file)], 201);
     }
 
     #[Permission('documents.create')]

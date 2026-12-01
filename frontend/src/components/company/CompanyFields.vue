@@ -2,9 +2,15 @@
   <div class="company-fields">
     <h3 class="form-section">Dados da empresa</h3>
     <div class="form-grid">
-      <Input class="col-6" v-model="form.name" label="Razão social / Nome" placeholder="Nome registrado da empresa..." required minlength="2" />
+      <!-- #logo: a Media field beside the names (Configurações › Empresa). -->
+      <div class="col-12 form-identity">
+        <slot name="logo" />
+        <div class="form-grid">
+          <Input class="col-6" v-model="form.name" label="Razão social / Nome" placeholder="Nome registrado da empresa..." required minlength="2" />
 
-      <Input class="col-6" v-model="form.trade_name" label="Nome fantasia" placeholder="Como a empresa é conhecida" />
+          <Input class="col-6" v-model="form.trade_name" label="Nome fantasia" placeholder="Como a empresa é conhecida" />
+        </div>
+      </div>
 
       <Input class="col-4" v-model="form.document" label="CPF / CNPJ" mask="cpf-cnpj" placeholder="000.000.000-00" />
 

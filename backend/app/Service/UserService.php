@@ -4,17 +4,22 @@ namespace App\Service;
 
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\UploadedFile;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class UserService
 {
+    public function __construct(private FileService $files)
+    {
+    }
+
     /**
      * Get a paginated list of users.
      */
     public function list(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         // Masters are platform accounts managed only in the database: never listed or editable here.
-        $query = User::where('master', false);
+        $query = User::where('master', false)->with('avatar');
 
         if (!empty($filters['search'])) {
             $query->where(function ($q) use ($filters) {
@@ -53,6 +58,17 @@ class UserService
         $user->update($data);
 
         return $user;
+    }
+
+    /**
+     * Replace (or, with null, remove) the user's photo. Same rule as editing the user (findManageable).
+     */
+    public function setAvatar(int $id, ?UploadedFile $image): User
+    {
+        $user = $this->findManageable($id);
+        $this->files->replace($user, 'avatar_file_id', $image, 'avatars');
+
+        return $user->load('avatar');
     }
 
     /**

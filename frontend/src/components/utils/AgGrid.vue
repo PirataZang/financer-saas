@@ -95,6 +95,7 @@ import { ref, computed, h, defineComponent, markRaw } from 'vue'
 import { AgGridVue } from 'ag-grid-vue3'
 import { ModuleRegistry, ClientSideRowModelModule, ColumnApiModule, CellApiModule, CellStyleModule, RowSelectionModule, TextEditorModule, TooltipModule, TextFilterModule, NumberFilterModule, DateFilterModule, LocaleModule, ValidationModule } from 'ag-grid-community'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
+import MediaAvatar from '@/components/media/MediaAvatar.vue'
 import Modal from '@/components/utils/Modal.vue'
 import Button from '@/components/utils/Button.vue'
 import { toCsv, toXlsx, download } from '@/utils/export'
@@ -319,6 +320,16 @@ const columnTypes = {
         }),
     },
 
+    // Nome com a foto (avatar_url da linha) ou as iniciais: { field: 'name', type: 'person' }.
+    person: {
+        cellRenderer: cellComponent((params) =>
+            h('span', { class: 'person-cell' }, [
+                h(MediaAvatar, { class: 'person-cell__avatar', name: params.value, url: params.data?.avatar_url }),
+                h('span', { class: 'person-cell__name' }, params.value),
+            ]),
+        ),
+    },
+
     // Ícone de check (sim) ou X (não) em vez de true/false cru. Somente exibição.
     // Rótulos acessíveis: cellRendererParams: { trueLabel: 'Ativo', falseLabel: 'Inativo' }.
     boolean: {
@@ -422,6 +433,33 @@ const changePageSize = (event) => {
     background: var(--color-bg-muted);
     color: var(--color-text-muted);
     box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.grid-wrapper .grid :deep(.person-cell) {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.grid-wrapper .grid :deep(.person-cell__avatar) {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: #ffffff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.grid-wrapper .grid :deep(.person-cell__name) {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .grid-wrapper .grid :deep(.cell-center) {

@@ -36,6 +36,35 @@ class AuthController extends Controller
     }
 
     /**
+     * Password recovery, step 1. Same answer whether or not the account exists (AuthService::sendPasswordCode).
+     */
+    public function sendPasswordCode(Request $request): JsonResponse
+    {
+        $validated = $request->validate(['email' => 'required|string|email|max:255']);
+        $this->authService->sendPasswordCode($validated['email']);
+
+        return response()->json([
+            'message' => 'Se este e-mail tiver uma conta ativa, enviamos um código para ele. Confira também o spam.',
+        ]);
+    }
+
+    /**
+     * Password recovery, step 2: code + new password.
+     */
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => 'required|string|email|max:255',
+            'code' => 'required|string|max:12',
+            'password' => 'required|string|min:8|max:255|confirmed',
+        ]);
+
+        $this->authService->resetPassword($validated['email'], $validated['code'], $validated['password']);
+
+        return response()->json(['message' => 'Senha alterada. Entre com a nova senha.']);
+    }
+
+    /**
      * Current user with fresh permissions (called on app load and by the session poll).
      */
     public function me(Request $request): JsonResponse

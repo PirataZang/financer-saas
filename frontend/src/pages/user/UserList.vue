@@ -110,7 +110,7 @@ const columnDefs = ref([
     filter: 'agNumberColumnFilter',
     cellClass: 'cell-center',
   },
-  { field: 'name', headerName: 'Nome Completo', flex: 1, sortable: true, filter: true },
+  { field: 'name', headerName: 'Nome Completo', type: 'person', flex: 1, sortable: true, filter: true },
   { field: 'email', headerName: 'E-mail', flex: 1, sortable: true, filter: true },
   { field: 'active', headerName: 'Situação', type: 'boolean', width: 130, sortable: true, cellRendererParams: { trueLabel: 'Ativo', falseLabel: 'Inativo' } },
   {

@@ -14,7 +14,7 @@
         <strong>{{ auth.user?.name }}</strong>
         <span>{{ role.label }}</span>
       </span>
-      <span class="avatar">{{ auth.userInitials }}</span>
+      <MediaAvatar class="avatar" :name="auth.user?.name" :url="auth.user?.avatar_url" />
       <i class="fa-solid fa-chevron-down trigger__chevron" aria-hidden="true" />
     </button>
 
@@ -32,12 +32,16 @@
           <i class="fa-solid fa-xmark" aria-hidden="true" />
         </button>
 
-        <span class="avatar avatar--lg">{{ auth.userInitials }}</span>
+        <MediaAvatar class="avatar avatar--lg" :name="auth.user?.name" :url="auth.user?.avatar_url" />
         <strong class="card__name">{{ auth.user?.name }}</strong>
         <span class="card__email">{{ auth.user?.email }}</span>
         <StatusBadge class="card__role" :label="role.label" :color="role.color" :icon="role.icon" small />
 
         <div class="card__actions">
+          <router-link to="/profile" class="action" @click="close()">
+            <i class="fa-solid fa-user-pen" aria-hidden="true" />
+            Meu perfil
+          </router-link>
           <router-link to="/settings?tab=preferences" class="action" @click="close()">
             <i class="fa-solid fa-sliders" aria-hidden="true" />
             Preferências
@@ -56,6 +60,7 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
+import MediaAvatar from '@/components/media/MediaAvatar.vue'
 
 const auth = useAuthStore()
 const root = ref(null)

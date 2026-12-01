@@ -10,7 +10,6 @@ use App\Models\Customer;
 use App\Models\Project;
 use App\Models\Transaction;
 use App\Notifications\PortalCode;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -24,10 +23,6 @@ use Throwable;
  */
 class PortalService
 {
-    private const CODE_TTL_MINUTES = 10;
-
-    private const CODE_MAX_ATTEMPTS = 5;
-
     private const TOKEN_TTL_DAYS = 30;
 
     /** Active company of a portal address; unknown, revoked or expired = the same plain 404. */
@@ -44,26 +39,22 @@ class PortalService
     {
         $appearance = SettingsService::for($company)['appearance'];
 
-        return ['name' => self::brandName($company), 'primary_color' => $appearance['primary_color']];
+        return ['name' => self::brandName($company), 'primary_color' => $appearance['primary_color'], 'logo_url' => $company->logo_url];
     }
 
     /** First step: the e-mail must belong to an active customer of this company. Returns it masked. */
     public function sendCode(Company $company, string $email): string
     {
         $customer = $this->customerByEmail($company, $email);
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $expiresAt = now()->addMinutes(self::CODE_TTL_MINUTES);
-
-        // A new code replaces the previous one (and its attempt count). Scalars only: Redis won't unserialize objects.
-        Cache::put(self::codeKey($customer), ['hash' => hash('sha256', $code), 'attempts' => 0, 'expires_at' => $expiresAt->getTimestamp()], $expiresAt);
+        $code = OneTimeCode::issue(self::codeKey($customer));
 
         try {
             $brand = self::brandName($company);
             app(CompanyMailService::class)->deliver($company, $brand, fn (array $envelope) => $customer->notify(
-                new PortalCode($code, $brand, self::CODE_TTL_MINUTES, $envelope),
+                new PortalCode($code, $brand, OneTimeCode::TTL_MINUTES, $envelope),
             ));
         } catch (Throwable $e) {
-            Cache::forget(self::codeKey($customer));
+            OneTimeCode::forget(self::codeKey($customer));
             Log::error('portal.code.mail_failed', ['customer_id' => $customer->id, 'error' => $e->getMessage()]);
             throw ValidationException::withMessages(['email' => ['Não foi possível enviar o código agora. Tente novamente em instantes.']]);
         }
@@ -72,32 +63,16 @@ class PortalService
     }
 
     /**
-     * Second step: e-mail + code. A code works once, for CODE_TTL_MINUTES, and dies after
-     * CODE_MAX_ATTEMPTS wrong tries. Logging in again (another device) ends the previous session.
+     * Second step: e-mail + code (OneTimeCode: single use, expires, limited attempts). Logging in again
+     * (another device) ends the previous session.
      *
      * @return array{token: string, expire_at: string}
      */
     public function login(Company $company, string $email, string $code): array
     {
         $customer = $this->customerByEmail($company, $email);
-        $key = self::codeKey($customer);
-        $stored = Cache::get($key);
-        $invalid = ['code' => ['Código inválido ou expirado. Confira ou peça um novo.']];
+        OneTimeCode::consume(self::codeKey($customer), $code);
 
-        if (!$stored) {
-            throw ValidationException::withMessages($invalid);
-        }
-
-        if (!hash_equals($stored['hash'], hash('sha256', trim($code)))) {
-            if (++$stored['attempts'] >= self::CODE_MAX_ATTEMPTS) {
-                Cache::forget($key);
-                throw ValidationException::withMessages(['code' => ['Muitas tentativas erradas. Peça um novo código.']]);
-            }
-            Cache::put($key, $stored, max($stored['expires_at'] - now()->getTimestamp(), 1));
-            throw ValidationException::withMessages($invalid);
-        }
-
-        Cache::forget($key);
         $token = Str::random(64);
         $expireAt = now()->addDays(self::TOKEN_TTL_DAYS);
         $customer->forceFill(['portal_token' => hash('sha256', $token), 'portal_expire_at' => $expireAt])->save();
@@ -132,6 +107,7 @@ class PortalService
             'company' => [
                 'name' => self::brandName($company),
                 'slug' => $company->portal_slug,
+                'logo_url' => $company->logo_url,
                 'primary_color' => $settings['appearance']['primary_color'],
                 'payment' => $settings['portal'],
             ],

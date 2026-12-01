@@ -185,6 +185,68 @@ class IntegrationTest extends TestCase
         $this->assertNotNull($this->tx('2:refund'));
     }
 
+    public function test_a_failure_on_the_transactions_does_not_mark_the_payment_as_synced(): void
+    {
+        $fail = true;
+        Transaction::saving(function () use (&$fail) {
+            if ($fail) {
+                throw new \RuntimeException('Banco indisponível');
+            }
+        });
+        $this->payments = [$this->payment(1)];
+        $headers = $this->headers();
+        $this->postJson('/api/integrations/mercado_pago/connect', ['access_token' => self::TOKEN], $headers);
+
+        // Nothing half-saved: before, the mirror was kept and the payment was never retried.
+        $this->assertSame(0, MercadoPagoPayment::count());
+
+        $fail = false;
+        $this->postJson('/api/integrations/mercado_pago/sync', [], $headers)->assertOk();
+        $this->assertNotNull($this->tx('1'));
+        $this->assertNotNull($this->tx('1:fee'));
+    }
+
+    public function test_every_sync_rereads_the_last_90_days_and_brings_back_a_lost_transaction(): void
+    {
+        $this->travelTo('2026-12-01 12:00:00');
+        $this->payments = [$this->payment(1)];
+        $headers = $this->headers();
+        $this->connect($headers);
+
+        DB::table('finance_transactions')->where('external_id', '1')->delete(); // lost without a trace
+        Company::as(Company::DEFAULT_ID, fn () => $this->tx('1:fee')->delete()); // deleted by the user
+        $this->postJson('/api/integrations/mercado_pago/sync', [], $headers)->assertOk();
+
+        $this->assertFalse($this->tx('1')->trashed(), 'o pagamento não mudou no Mercado Pago e o lançamento voltou');
+        $this->assertTrue($this->tx('1:fee')->trashed(), 'excluído pelo usuário continua excluído');
+
+        // The cursor is at 2026-10-10, but the search starts 90 days back anyway.
+        $searches = collect(Http::recorded())->map(fn ($pair) => $pair[0])->filter(fn (Request $r) => str_contains($r->url(), '/v1/payments/search'));
+        $this->assertStringStartsWith('2026-09-02T00:00:00', $searches->last()['begin_date']);
+    }
+
+    public function test_rebuild_brings_back_missing_transactions_but_not_the_ones_a_user_deleted(): void
+    {
+        $this->payments = [$this->payment(1), $this->payment(5, ['collector_id' => 999, 'transaction_amount' => 40])];
+        $headers = $this->headers();
+        $this->connect($headers);
+        $this->tx('1')->update(['description' => 'Venda da Ana']);
+
+        // The user deletes one (soft, with history); others vanish without a trace (the bug this repairs).
+        Company::as(Company::DEFAULT_ID, fn () => $this->tx('5')->delete());
+        DB::table('finance_transactions')->whereIn('external_id', ['1', '1:fee', '5'])->delete();
+
+        $this->artisan('mercadopago:rebuild')->expectsOutputToContain('2 lançamento(s) recriado(s), 1 mantido(s) como excluído(s)')->assertSuccessful();
+
+        $this->assertEquals(['income', '100.00', 'paid'], [$this->tx('1')->type->value, $this->tx('1')->amount, $this->tx('1')->status->value]);
+        $this->assertNotNull($this->tx('1:fee'));
+        $this->assertTrue($this->tx('5')->trashed(), 'excluído pelo usuário continua excluído');
+
+        // Again: nothing duplicated, nothing undeleted.
+        $this->artisan('mercadopago:rebuild')->expectsOutputToContain('0 lançamento(s) recriado(s)')->assertSuccessful();
+        $this->assertSame(3, Transaction::withTrashed()->where('source', 'mercado_pago')->count());
+    }
+
     public function test_purchases_the_account_paid_as_buyer_are_outgoing(): void
     {
         // Mercado Pago hides collector and payer on what the account bought.

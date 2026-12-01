@@ -9,7 +9,7 @@
 
       <template v-else>
         <header class="portal-login__header">
-          <span class="portal-login__mark" aria-hidden="true">{{ initials }}</span>
+          <MediaAvatar class="portal-login__mark" aria-hidden="true" :name="brand?.name" :url="brand?.logo_url" variant="company" />
           <div>
             <h1>{{ brand?.name || 'Portal do cliente' }}</h1>
             <p>Portal do cliente</p>
@@ -83,6 +83,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { API_URL } from '@/services/api'
 import { usePortalStore } from '@/stores/portal'
+import MediaAvatar from '@/components/media/MediaAvatar.vue'
 import { applyAppearance, resetAppearance } from '@/utils/theme'
 import Button from '@/components/utils/Button.vue'
 import Input from '@/components/utils/Input.vue'
@@ -105,14 +106,6 @@ const loading = ref(false)
 const cooldown = ref(0)
 let timer = null
 
-const initials = computed(() =>
-  String(brand.value?.name || 'P')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join(''),
-)
 
 const startCooldown = () => {
   cooldown.value = RESEND_SECONDS
