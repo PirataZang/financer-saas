@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Attributes\Permission;
 use App\Enums\TransactionStatus;
 use App\Service\BotActivationService;
+use App\Service\CompanyMailService;
+use App\Service\PortalService;
 use App\Service\SettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +20,7 @@ class SettingsController extends Controller
     public function __construct(
         protected SettingsService $settingsService,
         protected BotActivationService $activationService,
+        protected CompanyMailService $mailService,
     ) {
     }
 
@@ -82,6 +85,33 @@ class SettingsController extends Controller
         $validated = $request->validate($this->settingsService->sectionRules('portal'));
 
         return response()->json($this->settingsService->updateSection('portal', $validated));
+    }
+
+    /** Portal do cliente › E-mail: who the customer's e-mails come from (password never returned). */
+    #[Permission('settings.portal')]
+    public function portalMail(): JsonResponse
+    {
+        return response()->json($this->mailService->overview($this->settingsService->company()));
+    }
+
+    #[Permission('settings.portal')]
+    public function updatePortalMail(Request $request): JsonResponse
+    {
+        $company = $this->settingsService->company();
+        $validated = $request->validate($this->mailService->rules($company));
+
+        return response()->json($this->mailService->update($company, $validated));
+    }
+
+    /** Sends a test with the saved settings to the company's contact e-mail (or, without one, the logged user's). */
+    #[Permission('settings.portal')]
+    public function testPortalMail(Request $request): JsonResponse
+    {
+        $company = $this->settingsService->company();
+        $to = $this->mailService->settings($company)['reply_to'] ?: $request->user()->email;
+        $this->mailService->sendTest($company, PortalService::brandName($company), $to);
+
+        return response()->json(['message' => "E-mail de teste enviado para {$to}."]);
     }
 
     #[Permission('settings.telegram')]

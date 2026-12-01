@@ -58,7 +58,10 @@ class PortalService
         Cache::put(self::codeKey($customer), ['hash' => hash('sha256', $code), 'attempts' => 0, 'expires_at' => $expiresAt->getTimestamp()], $expiresAt);
 
         try {
-            $customer->notify(new PortalCode($code, self::brandName($company), self::CODE_TTL_MINUTES));
+            $brand = self::brandName($company);
+            app(CompanyMailService::class)->deliver($company, $brand, fn (array $envelope) => $customer->notify(
+                new PortalCode($code, $brand, self::CODE_TTL_MINUTES, $envelope),
+            ));
         } catch (Throwable $e) {
             Cache::forget(self::codeKey($customer));
             Log::error('portal.code.mail_failed', ['customer_id' => $customer->id, 'error' => $e->getMessage()]);
@@ -245,7 +248,7 @@ class PortalService
         return "portal:code:{$customer->id}";
     }
 
-    private static function brandName(Company $company): string
+    public static function brandName(Company $company): string
     {
         return SettingsService::for($company)['appearance']['brand_name'] ?: ($company->trade_name ?: $company->name);
     }

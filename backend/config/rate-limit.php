@@ -49,6 +49,12 @@ return [
         'decay_seconds' => (int) env('RATE_LIMIT_INTEGRATION_CONNECT_DECAY', 600),
     ],
 
+    // "Enviar e-mail de teste" (Portal do cliente › E-mail): each one connects to an outside SMTP server.
+    'mail-test' => [
+        'max_attempts' => (int) env('RATE_LIMIT_MAIL_TEST_MAX', 5),
+        'decay_seconds' => (int) env('RATE_LIMIT_MAIL_TEST_DECAY', 600),
+    ],
+
     // Telegram bot (routes/api.php `bot`). Every bot request comes from the same container IP,
     // so these are keyed per Telegram user (`by_header`, set by the bot and checked by BotMiddleware).
     'bot' => [

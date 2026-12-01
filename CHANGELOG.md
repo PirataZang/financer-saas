@@ -35,6 +35,11 @@ Como escrever:
 
 ### Added
 
+- **E-mail do portal do cliente** (Configurações › Portal do cliente › E-mail): o código de acesso chega com o nome da
+  empresa como remetente e as respostas vão para o e-mail de contato dela. Opcionalmente, a empresa usa o próprio SMTP
+  (ex.: Gmail com senha de app) para sair do seu endereço; se esse envio falhar, o código sai pelo e-mail do sistema.
+  Botão para salvar e mandar um e-mail de teste. A senha fica criptografada e nunca volta pela API.
+
 - **Documentos** (templates com variáveis): editor de folha A4 com toolbar e variáveis `{{Cliente.name}}`, `{{Projeto.*}}`,
   `{{Empresa.*}}`, `{{Valor}}` e `{{Data}}`, preenchidas ao emitir o PDF (dompdf). HTML sanitizado ao salvar; variável sem
   dado interrompe a emissão avisando o que falta. Permissões `documents.*`.

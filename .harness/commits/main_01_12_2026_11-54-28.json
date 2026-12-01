@@ -1,0 +1,89 @@
+{
+  "branch": "main",
+  "created_at": "2026-12-01T14:54:28.050Z",
+  "author": {
+    "name": "Igor Fronza",
+    "email": "igorfronza20@gmail.com"
+  },
+  "parent": "5f11c6e863021db8d15ffbd1e4aaba0b56b19485",
+  "notes": null,
+  "stats": {
+    "files": 12,
+    "additions": 694,
+    "deletions": 14
+  },
+  "files": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md",
+      "additions": 5,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Http/Controllers/SettingsController.php",
+      "additions": 30,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Models/Company.php",
+      "additions": 2,
+      "deletions": 2
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Notifications/PortalCode.php",
+      "additions": 13,
+      "deletions": 2
+    },
+    {
+      "status": "A",
+      "path": "backend/app/Service/CompanyMailService.php",
+      "additions": 191,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Service/PortalService.php",
+      "additions": 5,
+      "deletions": 2
+    },
+    {
+      "status": "M",
+      "path": "backend/config/mail.php",
+      "additions": 3,
+      "deletions": 2
+    },
+    {
+      "status": "M",
+      "path": "backend/config/rate-limit.php",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "backend/database/migrations/0001_01_01_000016_add_mail_settings_to_companies.php",
+      "additions": 26,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/routes/api.php",
+      "additions": 3,
+      "deletions": 0
+    },
+    {
+      "status": "A",
+      "path": "backend/tests/Feature/PortalMailTest.php",
+      "additions": 140,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/pages/settings/PortalTab.vue",
+      "additions": 270,
+      "deletions": 6
+    }
+  ]
+}

@@ -178,6 +178,9 @@ Route::middleware(['auth', 'company', 'permission'])->group(function () {
         Route::put('/finance', [SettingsController::class, 'updateFinance']);
         Route::get('/portal', [SettingsController::class, 'portal']);
         Route::put('/portal', [SettingsController::class, 'updatePortal']);
+        Route::get('/portal/mail', [SettingsController::class, 'portalMail']);
+        Route::put('/portal/mail', [SettingsController::class, 'updatePortalMail']);
+        Route::post('/portal/mail/test', [SettingsController::class, 'testPortalMail'])->middleware('throttle:mail-test');
         Route::get('/telegram', [SettingsController::class, 'telegram']);
         Route::post('/telegram/code', [SettingsController::class, 'regenerateTelegramCode']);
         Route::delete('/telegram/code', [SettingsController::class, 'revokeTelegramCode']);
