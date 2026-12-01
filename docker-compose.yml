@@ -156,8 +156,9 @@ services:
     networks:
       - financial_bot_network
 
-  # S3-compatible storage for uploads (RustFS). Internal only: the backend streams each file through a signed,
-  # expiring link and the browser never talks to it. Web console on the host loopback (http://localhost:9001).
+  # S3-compatible storage for uploads (RustFS). The app's browser never talks to it: the backend streams each file
+  # through a signed, expiring link. Web console: local http://localhost:9001; VPS STORAGE_BIND=172.17.0.1 so
+  # nginx-main serves it at https://s3-<projeto>.igorfronza.dev.br.
   storage:
     image: rustfs/rustfs:1.0.7
     container_name: ${PROJECT_NAME:-financial-bot}_storage
@@ -171,7 +172,7 @@ services:
       - RUSTFS_CONSOLE_ENABLE=true
       - RUSTFS_CONSOLE_ADDRESS=:9001
     ports:
-      - "127.0.0.1:${STORAGE_CONSOLE_PORT:-9001}:9001"
+      - "${STORAGE_BIND:-127.0.0.1}:${STORAGE_CONSOLE_PORT:-9001}:9001"
     volumes:
       - storage_data:/data
     networks:
