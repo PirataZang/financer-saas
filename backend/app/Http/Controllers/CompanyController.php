@@ -20,7 +20,7 @@ class CompanyController extends Controller
     {
         $filters = $request->validate(['search' => 'nullable|string|max:255']);
 
-        return response()->json($this->companyService->list($filters, (int) $request->input('per_page', 15)));
+        return response()->json($this->companyService->list($filters, min((int) $request->input('per_page', 15), 100)));
     }
 
     public function index(int $id): JsonResponse

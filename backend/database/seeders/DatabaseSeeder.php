@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Service\PermissionService;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
@@ -23,7 +24,14 @@ class DatabaseSeeder extends Seeder
         $default = Company::find(Company::DEFAULT_ID);
         $this->seedFinanceCategories($default);
 
-        // Runs on every container boot (entrypoint), so skip if already seeded.
+        // Runs on every container boot (entrypoint), including the VPS. Demo accounts (a master with
+        // a public password) only when explicitly asked for: SEED_DEMO=true, local development only.
+        if (!filter_var(env('SEED_DEMO', false), FILTER_VALIDATE_BOOLEAN) || app()->isProduction()) {
+            $this->disableDemoAccounts();
+
+            return;
+        }
+
         // No current company in a seeder: look across all of them.
         if (User::withoutGlobalScope('company')->where('email', 'test@example.com')->exists()) {
             return;
@@ -61,6 +69,20 @@ class DatabaseSeeder extends Seeder
 
         User::factory(2)->for($demo)->create();
         $this->seedFinanceCategories($demo);
+    }
+
+    /**
+     * Demo accounts created by an earlier boot still holding their published password (README):
+     * deactivated and logged out, so a server seeded before SEED_DEMO existed stops accepting them.
+     */
+    private function disableDemoAccounts(): void
+    {
+        User::withoutGlobalScope('company')
+            ->whereIn('email', ['test@example.com', 'exemplo@example.com'])
+            ->where('active', true)
+            ->get()
+            ->filter(fn (User $user) => Hash::check('1234', $user->password))
+            ->each(fn (User $user) => $user->forceFill(['active' => false, 'token' => null, 'expire_at' => null])->save());
     }
 
     /**

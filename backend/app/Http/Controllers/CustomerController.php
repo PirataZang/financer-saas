@@ -27,7 +27,7 @@ class CustomerController extends Controller
             'search' => 'nullable|string|max:255',
             'status' => ['nullable', Rule::enum(CustomerStatus::class)],
         ]);
-        $perPage = (int) $request->input('per_page', 15);
+        $perPage = min((int) $request->input('per_page', 15), 100);
 
         return response()->json($this->customerService->list($filters, $perPage));
     }

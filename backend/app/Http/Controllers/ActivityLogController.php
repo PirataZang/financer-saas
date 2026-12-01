@@ -44,7 +44,9 @@ class ActivityLogController extends Controller
         $allowed = $permission === 'master' ? $request->user()->master : $request->user()->hasPermission($permission);
         abort_unless($allowed, 403, 'Você não possui permissão para realizar esta ação.');
 
-        $subject = $modelClass::findOrFail($validated['subject_id']);
+        // Masters are never listed or shown outside the database (UserService): their history neither.
+        $subject = $modelClass::when($modelClass === User::class, fn ($q) => $q->where('master', false))
+            ->findOrFail($validated['subject_id']);
 
         $activities = Activity::forSubject($subject)
             // A master acting in this company belongs to another one: load the name anyway.

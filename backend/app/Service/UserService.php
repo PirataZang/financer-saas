@@ -118,6 +118,10 @@ class UserService
             throw new AccessDeniedHttpException('Usuários master só podem ser alterados diretamente no banco de dados.');
         }
 
+        if (!$user->isManageableBy(auth()->user())) {
+            throw new AccessDeniedHttpException('Você não pode alterar um usuário que tem permissões que você não possui.');
+        }
+
         return $user;
     }
 }

@@ -80,3 +80,15 @@ Como escrever:
 - **PHP 8.3.36** na imagem do backend (correções de memória CVE-2026-109618 e CVE-2026-109619).
 - **Banco e Redis** só escutam no loopback do servidor (acesso remoto por túnel SSH).
 - **Cabeçalhos de segurança** em toda resposta da API (sem cache, sem iframe, sem MIME sniffing, HSTS em HTTPS).
+- **Contas de demonstração** (master `test@example.com` / `1234`) só são criadas com `SEED_DEMO=true` e fora de produção.
+  Sem a variável, uma conta de demonstração que ainda use a senha padrão é desativada na subida.
+- **Usuários**: quem tem `users.update` não altera mais senha, dados ou permissões de um usuário que tenha permissões
+  que ele próprio não tem (pela tela ou pela importação). Antes dava para trocar a senha de um administrador e entrar
+  como ele.
+- **Troca de senha encerra as sessões abertas** daquele usuário.
+- **Login**: 10 erros seguidos bloqueiam a conta por 15 minutos, de qualquer IP; e-mail inexistente responde no mesmo
+  tempo que senha errada.
+- **docker-compose** sobe sem debug e como produção quando o `.env` não diz o contrário, exige `DB_PASSWORD` e
+  `REDIS_PASSWORD` (não há mais senha padrão no repositório) e publica a API só no loopback do host.
+- **Listagens** de usuários, clientes e empresas limitadas a 100 registros por página; histórico de usuário master não
+  aparece mais em `/activity-log`; `GET /` não informa mais o ambiente.

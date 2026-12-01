@@ -1,0 +1,113 @@
+{
+  "branch": "main",
+  "created_at": "2026-12-01T13:22:20.831Z",
+  "author": {
+    "name": "Igor Fronza",
+    "email": "igorfronza20@gmail.com"
+  },
+  "parent": "66cdfde23383fcb8f4124a6eada98e17243073b4",
+  "notes": null,
+  "stats": {
+    "files": 16,
+    "additions": 222,
+    "deletions": 32
+  },
+  "files": [
+    {
+      "status": "M",
+      "path": ".env.example",
+      "additions": 6,
+      "deletions": 2
+    },
+    {
+      "status": "M",
+      "path": "CHANGELOG.md",
+      "additions": 12,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "README.md",
+      "additions": 8,
+      "deletions": 6
+    },
+    {
+      "status": "M",
+      "path": "backend/.env.example",
+      "additions": 2,
+      "deletions": 2
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Http/Controllers/ActivityLogController.php",
+      "additions": 3,
+      "deletions": 1
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Http/Controllers/CompanyController.php",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Http/Controllers/CustomerController.php",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Http/Controllers/UserController.php",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Models/User.php",
+      "additions": 21,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Service/AuthService.php",
+      "additions": 24,
+      "deletions": 1
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Service/Import/UserImport.php",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/app/Service/UserService.php",
+      "additions": 4,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "backend/database/seeders/DatabaseSeeder.php",
+      "additions": 23,
+      "deletions": 1
+    },
+    {
+      "status": "M",
+      "path": "backend/routes/web.php",
+      "additions": 0,
+      "deletions": 1
+    },
+    {
+      "status": "A",
+      "path": "backend/tests/Feature/SecurityHardeningTest.php",
+      "additions": 92,
+      "deletions": 0
+    },
+    {
+      "status": "M",
+      "path": "docker-compose.yml",
+      "additions": 18,
+      "deletions": 15
+    }
+  ]
+}

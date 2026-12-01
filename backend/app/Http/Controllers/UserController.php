@@ -27,7 +27,7 @@ class UserController extends Controller
     public function list(Request $request): JsonResponse
     {
         $filters = $request->only(['search']);
-        $perPage = (int) $request->input('per_page', 15);
+        $perPage = min((int) $request->input('per_page', 15), 100);
 
         $users = $this->userService->list($filters, $perPage);
 

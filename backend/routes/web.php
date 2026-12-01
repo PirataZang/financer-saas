@@ -6,6 +6,5 @@ Route::get('/', function () {
     return response()->json([
         'name' => config('app.name'),
         'status' => 'online',
-        'env' => app()->environment()
     ]);
 });

@@ -51,6 +51,27 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         ];
     }
 
+    protected static function booted(): void
+    {
+        // New password = every open session ends (an admin resetting a stolen account locks the thief out).
+        static::saving(function (User $user) {
+            if ($user->exists && $user->isDirty('password')) {
+                $user->token = null;
+                $user->expire_at = null;
+            }
+        });
+    }
+
+    /**
+     * Whether $actor may edit, delete or change the password/permissions of this user: never a
+     * master; otherwise only a master or someone holding every permission this user has. Without
+     * it, users.update alone would let anyone reset an admin's password and log in as them.
+     */
+    public function isManageableBy(User $actor): bool
+    {
+        return !$this->master && ($actor->master || !array_diff($this->permissionKeys(), $actor->permissionKeys()));
+    }
+
     public function permissions(): BelongsToMany
     {
         return $this->belongsToMany(Permission::class);

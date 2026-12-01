@@ -128,7 +128,7 @@ flowchart LR
 ## 🚀 Rodando localmente
 
 ```bash
-cp .env.example .env
+cp .env.example .env   # preencha DB_PASSWORD e REDIS_PASSWORD (openssl rand -hex 24)
 docker compose up -d --build
 ```
 
@@ -154,7 +154,7 @@ telas/recursos, e [`mercadopago.md`](mercadopago.md) para o planejamento do mód
 ## Subindo o projeto
 
 ```bash
-cp .env.example .env      # ajuste as portas/senha se quiser
+cp .env.example .env      # preencha DB_PASSWORD e REDIS_PASSWORD (openssl rand -hex 24)
 docker compose up -d --build
 ```
 
@@ -163,7 +163,7 @@ espera o Postgres ficar disponível, gera a `APP_KEY` e roda as migrations autom
 primeira subida.
 
 - Frontend: http://localhost:5174 (porta configurável via `FRONTEND_PORT`)
-- Backend/API: http://localhost:8000 (porta configurável via `BACKEND_PORT`)
+- Backend/API: http://localhost:8000 (porta configurável via `BACKEND_PORT`; só no loopback do host, como Postgres e Redis)
 - Postgres: porta configurável via `DB_PORT_EXTERNAL`; Redis: via `REDIS_PORT_EXTERNAL`
 
 Serviços do `docker-compose.yml`:
@@ -219,10 +219,12 @@ cd frontend && npm install && npm run dev
 docker compose exec backend php artisan db:seed
 ```
 
-Roda automaticamente a cada subida do container (sincroniza as permissões e cria os usuários só se não
-existirem). Logins:
+Roda automaticamente a cada subida do container e sincroniza as permissões. As contas de demonstração abaixo só
+são criadas com `SEED_DEMO=true` no `.env` da raiz (já vem assim no `.env.example`) e nunca com `APP_ENV=production`.
+Sem essa variável, uma conta de demonstração que ainda tenha a senha `1234` é desativada na subida. Na VPS, deixe
+`SEED_DEMO` de fora e crie o master pelo banco (abaixo). Logins locais:
 
-- **Master** (acesso total a todas as empresas, área Restrita): `test@example.com` / `1234` — Empresa Padrão
+- **Master** (acesso total a todas as empresas, área Restrita): `test@example.com` / `1234`, na Empresa Padrão
 - **Usuário comum** da "Empresa Exemplo" (clientes + dashboard): `exemplo@example.com` / `1234`
 
 ## Multi-empresa (SaaS)

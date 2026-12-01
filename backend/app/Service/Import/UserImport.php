@@ -84,6 +84,12 @@ class UserImport extends ImportDefinition
         if ($user?->master) {
             throw ValidationException::withMessages(['email' => ['Usuário master não pode ser alterado por importação.']]);
         }
+        // Same rule as Usuários › Alterar. Checked while the import is reviewed and stored (rows that fail
+        // here are never processed); the queue job that saves them has no logged user.
+        $actor = auth()->user();
+        if ($user && $actor && !$user->isManageableBy($actor)) {
+            throw ValidationException::withMessages(['email' => ['Este usuário tem permissões que você não possui: não pode ser alterado por você.']]);
+        }
         if ($user) {
             return $user;
         }
