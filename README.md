@@ -188,26 +188,35 @@ Jobs que falharem ficam na tabela `failed_jobs` (`docker compose exec backend ph
 `queue` rodando, nada sincroniza. Para depurar uma sincronização sem a fila:
 `docker compose exec backend php artisan integrations:sync --now`.
 
-## Rota da API (local x VPS)
+## Rota da API e front em produção (local x VPS)
 
-Todas as chamadas do front usam **uma** variável do `.env` da raiz:
+O container `frontend` roda o **build de produção** (nginx servindo o `dist`). Duas variáveis do `.env` da raiz
+entram no build:
 
 ```env
-VITE_API_URL=http://localhost:8000/api   # local: backend direto (padrão)
-VITE_API_URL=/peppercore-admin/api       # VPS: rota configurada no Nginx
+# Local
+VITE_API_URL=http://localhost:8001/api
+VITE_BASE_PATH=/
+# VPS (padrão quando ausentes): atrás do nginx-main em /financial-bot/
+VITE_API_URL=/financial-bot/api
+VITE_BASE_PATH=/financial-bot/
 ```
 
-O backend sempre serve em `/api`; na VPS o Nginx troca o prefixo. Depois de alterar,
-`docker compose up -d frontend`. Exemplo de Nginx na VPS:
+Depois de alterar: `docker compose up -d --build frontend`. Dev com hot reload (Vite):
+`docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d frontend`.
+
+Na VPS, backend e frontend são publicados em `172.17.0.1` (`BACKEND_BIND`/`FRONTEND_BIND` no `.env`), o único
+endereço do host que o container `nginx-main` alcança; nenhum dos dois fica exposto na internet. O nginx-main
+(`~/projetos/nginx-main/sites/financial-bot.inc`) repassa os dois tirando o prefixo:
 
 ```nginx
-location /peppercore-admin/api/ {
-    proxy_pass http://127.0.0.1:8000/api/;   # a barra final troca /peppercore-admin/api/ por /api/
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
+location ^~ /financial-bot/api/ {
+    rewrite ^/financial-bot/(.*)$ /$1 break;
+    proxy_pass http://172.17.0.1:8001;   # BACKEND_PORT
 }
-location / {
-    proxy_pass http://127.0.0.1:5174;
+location ^~ /financial-bot/ {
+    rewrite ^/financial-bot/(.*)$ /$1 break;
+    proxy_pass http://172.17.0.1:5175;   # FRONTEND_PORT
 }
 ```
 

@@ -1,0 +1,17 @@
+# Front em modo dev (Vite + hot reload) no lugar do build de produção:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d frontend
+services:
+  frontend:
+    build:
+      target: development
+    ports: !override
+      - "${FRONTEND_PORT:-5174}:5174"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true
+      # Relativo: o proxy do Vite (vite.config.js) repassa /api ao backend; funciona por localhost, VM ou túnel.
+      - VITE_API_URL=/api
+      - VITE_BASE_PATH=/

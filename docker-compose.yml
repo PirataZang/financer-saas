@@ -6,8 +6,9 @@ services:
     container_name: ${PROJECT_NAME:-financial-bot}_backend
     restart: unless-stopped
     ports:
-      # Host loopback only: Nginx (VPS) and the Vite proxy reach it; `artisan serve` never faces the internet.
-      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+      # Never faces the internet. Local: loopback. VPS: BACKEND_BIND=172.17.0.1 (docker0), the only address
+      # the nginx-main container reaches (127.0.0.1 is the container's own loopback there).
+      - "${BACKEND_BIND:-127.0.0.1}:${BACKEND_PORT:-8000}:8000"
     volumes:
       - ./backend:/var/www/html
     environment:
@@ -111,23 +112,22 @@ services:
     networks:
       - financial_bot_network
 
+  # Front em produção: build do Vite servido por um nginx no container. O nginx-main (VPS) repassa
+  # /financial-bot/ para cá tirando o prefixo, igual faz com a API. VITE_* entram no build:
+  # depois de mudar, `docker compose up -d --build frontend`. Para dev com hot reload, veja docker-compose.dev.yml.
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-      target: development
+      target: production
+      args:
+        - VITE_API_URL=${VITE_API_URL:-/financial-bot/api}
+        - VITE_BASE_PATH=${VITE_BASE_PATH:-/financial-bot/}
     container_name: ${PROJECT_NAME:-financial-bot}_frontend
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-5174}:5174"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-    environment:
-      - NODE_ENV=development
-      - CHOKIDAR_USEPOLLING=true
-      # Relativo: o proxy do Vite (vite.config.js) repassa /api ao backend; funciona por localhost, VM ou túnel.
-      - VITE_API_URL=/api
+      # Como o backend: loopback local; na VPS FRONTEND_BIND=172.17.0.1 para o nginx-main alcançar.
+      - "${FRONTEND_BIND:-127.0.0.1}:${FRONTEND_PORT:-5174}:80"
     depends_on:
       - backend
     networks:
